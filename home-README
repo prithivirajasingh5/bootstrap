@@ -70,6 +70,7 @@ Health and setup
   SSD health now (SMART)                  sudo smartctl -d sat -H -A /dev/sda   (mini PC: sudo smartctl -H -A /dev/nvme0)
   SSD watcher log (smartd)                journalctl -u smartmontools --no-pager | tail
   re-run the Pi setup (safe to repeat)    bash ~/claude/pi-bootstrap/bootstrap.sh
+  set up a new machine (one-liner)        open prithivirajasingh.com/bootstrap and copy the line
   door auto-unlock on/off                  set DOOR_AUTO_UNLOCK=on|off in ~/claude/docker/.env, then: cd ~/claude/docker && docker compose up -d --force-recreate homeassistant
   new-device Telegram on/off              set NETBLOCK_ANNOUNCE_NEW=on|off in ~/claude/docker/.env, then: cd ~/claude/docker && docker compose up -d --force-recreate telegram
   watch alert ring on/off                 set WATCH_ALERT_RING=on|off in ~/claude/docker/.env, then: cd ~/claude/docker && docker compose up -d --force-recreate homeassistant

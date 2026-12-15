@@ -35,6 +35,7 @@ desktop for the TV that is off unless you want it.
    ```bash
    bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
    ```
+   (The same line, ready to copy: <https://prithivirajasingh.com/bootstrap>, served by the stack's nginx.)
 3. Answer the questions (below), then let it run.
 
 What it does differently on this machine (detected automatically; nothing to choose):
