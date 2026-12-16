@@ -59,7 +59,7 @@ hostname `homeserver`, booting to text mode (`desktop on` starts GNOME), optiona
      or a fixed token) via pi-bootstrap, then update PI_SUFFIX and `router/install.sh`.
   3. Check `NETBLOCK_PROTECTED_MACS` / netwatch names in docker `.env` for the Pi's MACs; add homeserver's.
   4. Check vitals on the real hardware (NVMe SMART line, x86_pkg_temp) and the weekly health report.
-  5. claude-home CLAUDE.md: a homeserver section (it still describes the Pi as the server).
+  5. ~~claude-home CLAUDE.md: a homeserver section~~ done 2026-12-16. Also done: nginx waits for DNS at start (docker c69b40b).
 
 ## Next step
 1. Laptop didn't answer Wake-on-LAN on 2026-12-11 (owner pressed the button). Find out why
