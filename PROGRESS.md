@@ -58,22 +58,29 @@ hostname `homeserver`, booting to text mode (`desktop on` starts GNOME), optiona
   - keysync used opi's restored state and deleted the laptop and phone keys from GitHub; both restored
     (authorized-keys), and keysync now ties its state to the hostname (docker `6a3d27b`, 391 tests pass).
   - Claude auto-compact window 1M by default: `claude-remote.sh` (`1f51fd5`) and laptop-bootstrap.
+- 2026-12-16 (later) Switch-over leftovers done:
+  - **Public name `hs.prithivirajasingh.com`** for the server, whatever the hardware (owner: always hs,
+    no per-machine names). DDNS updates hs + home + apex; `opi.*` is no longer updated. New certificate
+    (hs, www, home, apex). WireGuard SERVERURL hs: all 8 peer configs say `Endpoint = hs...:51820` (keys
+    unchanged); the owner edits the Endpoint on each device. Bot and docs use hs.
+  - Router: lease seeds in docker `router/install.sh` match the router; IPv6 firewall opens 80/443/51820
+    to the homeserver's EUI-64 suffix (opi's rules removed, applied live). Bootstrap pins wired IPv6 to
+    EUI-64 with privacy addresses off (Ubuntu's temporary addresses broke the suffix and the DDNS).
+  - `NETBLOCK_PROTECTED_MACS` = homeserver's two MACs; `PCLOUD_USER`/`PCLOUD_PASS` removed from `.env`.
+  - Real hardware: storage is **UFS** (YMTC, no SMART). health-report and the bot's vitals read the UFS
+    health descriptor (0-10% worn, spare blocks normal); x86_pkg_temp ~33 °C.
+  - `bootstrap.sh` re-run end to end on homeserver (detached under `script`, answers from env): exit 0,
+    every network step "already", 19 containers healthy, 392 tests pass.
+  - Owner's decision: **no laptop offloading / Wake-on-LAN work** any more (claude-home CLAUDE.md).
 
 ## In progress
-- Nothing half-done. homeserver runs the stack, every container healthy, reachable at 192.168.1.11
-  (`ssh user@192.168.1.11` from the laptop; the name `homeserver` does not resolve on the LAN).
+- Nothing half-done. homeserver runs everything; `ssh user@192.168.1.11` (LAN) or `hs.prithivirajasingh.com`.
 
 ## Next step
-1. docker `router/install.sh` `LEASES` is stale: it says `50:bb:b5:db:73:3e=homeserver=.11` and
-   `e4:5f:01:72:37:fa=pi_wifi=.12`. Make it match the router (`78:55:36:0c:c8:1d=homeserver=.11`,
-   `50:bb:b5:db:73:3e=homeserver_wifi=.12`) **before anyone runs it**: it would re-add pi_wifi on .12.
-2. IPv6 from the internet: docker `router/jffs/firewall/ipv6.sh` PI_SUFFIX is the Pi's EUI-64; Ubuntu
-   uses stable-privacy addresses. Pin homeserver's IPv6 token (NetworkManager `ipv6.addr-gen-mode eui64`
-   or a fixed token) via pi-bootstrap, then update PI_SUFFIX and `router/install.sh`.
-3. docker `.env` `NETBLOCK_PROTECTED_MACS` / netwatch names: add homeserver's two MACs, drop the Pi's.
-4. Vitals on the real hardware (NVMe SMART line, x86_pkg_temp, `sensors` instead of `vcgencmd`) and
-   the weekly health report. Check every image has an amd64 build.
-5. Re-run `bootstrap.sh` on homeserver once end to end (today's network changes were tested step by step).
-6. Laptop didn't answer Wake-on-LAN on 2026-12-11 (owner pressed the button). Find out why
-   (WoL armed after poweroff?).
-7. `PCLOUD_PASS` / `PCLOUD_USER` still in `.env`: remove once nothing else needs them (ask owner).
+1. Owner: change each WireGuard device's Endpoint from `opi.` to `hs.prithivirajasingh.com:51820`
+   (same keys); the laptop's `~/.ssh/config` `Host opi` still points at opi.* too.
+2. Wi-Fi: bootstrap keeps `Nithupri50` (the install-time network) only while it is in use; on a later
+   run it is forgotten unless added to `.env` as `WIFI1`/`WIFI2`. Decide which Wi-Fi homeserver keeps.
+3. Optional: delete the stale `opi` A/AAAA records in Cloudflare once no device uses opi.*.
+4. A docker test failed once and passed 5 runs after (2026-12-16, during a telegram restart): find
+   the flaky test if it shows up again.
