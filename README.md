@@ -207,7 +207,7 @@ key and every unlocked `.env`; treat it all as leaked):
    | `*_TELEGRAM_BOT_TOKEN`, `MESSENGER_DEFAULT_TOKEN` | Telegram, chat with https://t.me/BotFather → `/revoke` → pick the bot |
    | `PRINTMAIL_GMAIL_APP_PASSWORD` | https://myaccount.google.com/apppasswords: delete the old one, create a new one |
    | `PROTONVPN_USERNAME` / `_PASSWORD` | https://account.protonvpn.com → Account → OpenVPN / IKEv2 credentials → reset |
-   | `PCLOUD_PASS` | https://my.pcloud.com → Settings → change password |
+   | `PCLOUD_TOKEN` | https://my.pcloud.com → Settings → Security → apps: revoke rclone; new token: `rclone authorize pcloud` |
    | `FRONTIER_PASSWORD` (gowild-checking) | https://www.flyfrontier.com → My account → change password |
    | `JELLYFIN_API` | your Jellyfin → Dashboard → API Keys: delete, create |
    | `*_QBIT_PASSWORD`, `USER_PASS`, `PRINTMAIL_PASSPHRASE`, `TELEGRAM_PDF_PASSWORDS` | your own choice: set it in the app (qBittorrent: Options → Web UI) and in `.env` |

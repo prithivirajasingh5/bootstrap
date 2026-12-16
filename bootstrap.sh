@@ -580,6 +580,18 @@ while IFS=: read -r eth_dev eth_type; do
       ok "wired $eth_dev ($eth_conn): IPv4 was '$eth_method', now DHCP (router gives the reserved address)" ;;
     *) ok "wired $eth_dev ($eth_conn): IPv4 is '$eth_method'" ;;
   esac
+  # IPv6: one stable address, the EUI-64 one made from the MAC, and no rotating privacy addresses.
+  # The router's IPv6 firewall opens 80/443/51820 to that suffix only (docker router/jffs/firewall/
+  # ipv6.sh), and the DDNS publishes the address the server's own requests come from, which Ubuntu
+  # (use_tempaddr=2) would otherwise take from a temporary address that changes daily.
+  if [ "$(nmcli -g ipv6.addr-gen-mode con show "$eth_conn")" = eui64 ] \
+     && [ "$(nmcli -g ipv6.ip6-privacy con show "$eth_conn")" = 0 ]; then
+    ok "wired $eth_dev: IPv6 address fixed (EUI-64, no privacy addresses)"
+  else
+    sudo nmcli con mod "$eth_conn" ipv6.addr-gen-mode eui64 ipv6.ip6-privacy 0
+    nm_apply "$eth_conn" "$eth_dev"
+    ok "wired $eth_dev: IPv6 address fixed (EUI-64 from the MAC; privacy addresses off)"
+  fi
 done < <(nmcli -t -f DEVICE,TYPE device 2>/dev/null)
 
 # Backup DNS: public resolvers first, the router (from DHCP) after them, 2 s timeout. On 2026-11-20 the

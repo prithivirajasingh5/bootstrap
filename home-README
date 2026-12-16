@@ -16,7 +16,7 @@ WireGuard (VPN into home from outside)
   phone: show a peer's QR code to scan    docker exec wireguard /app/show-peer prip
                                           (peers: prip pril nithp nithl others1 others2 others3 others4)
   laptop: import this config file         ~/claude/docker/wireguard/config/peer_prip/peer_prip.conf
-  server address                          opi.prithivirajasingh.com:51820 (UDP)
+  server address                          hs.prithivirajasingh.com:51820 (UDP)
   who is connected                        docker exec wireguard wg show
 
 Files and media
