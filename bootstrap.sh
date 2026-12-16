@@ -544,19 +544,39 @@ fi
 # 169.254.x one, and the router's reserved 192.168.1.11 never arrives (homeserver, 2026-12-16).
 # NetworkManager saves the change to /etc/netplan/90-NM-<uuid>.yaml, so it survives reboots.
 # Only link-local/disabled are changed: a deliberate static (manual) address is left alone.
+# wired_profile DEV: the NetworkManager profile of a wired port, also with the cable out (then nothing
+# is active): the one up on it, else netplan's `netplan-DEV`, else an ethernet profile bound to DEV.
+wired_profile() {
+  local dev=$1 c
+  c=$(nmcli -g GENERAL.CONNECTION device show "$dev" 2>/dev/null) || true
+  [ -n "$c" ] || c=$(nmcli -t -f NAME con show 2>/dev/null | grep -xF "netplan-$dev") || true
+  if [ -z "$c" ]; then
+    while IFS=: read -r name type; do
+      [ "$type" = 802-3-ethernet ] || continue
+      [ "$(nmcli -g connection.interface-name con show "$name" 2>/dev/null)" = "$dev" ] && { c=$name; break; }
+    done < <(nmcli -t -f NAME,TYPE con show 2>/dev/null)
+  fi
+  printf '%s' "$c"
+}
+# nm_apply CONN DEV: make a profile change live. `reapply` keeps the link up, but NetworkManager refuses
+# it once netplan has regenerated the profile ("Can't reapply changes to 'connection.interface-name'",
+# homeserver 2026-12-16); then the profile is restarted: a 1-2 s blip, DHCP gives the same address
+# back, SSH sessions normally survive. Nothing to do while the cable is out (the next link-up uses it).
+nm_apply() {
+  local conn=$1 dev=$2
+  [ "$(nmcli -g GENERAL.STATE device show "$dev" 2>/dev/null | cut -d' ' -f1)" = 100 ] || return 0
+  sudo nmcli device reapply "$dev" >/dev/null 2>&1 || sudo nmcli con up "$conn" >/dev/null 2>&1 \
+    || warn "could not apply the change to $dev now; it applies at the next reboot"
+}
 while IFS=: read -r eth_dev eth_type; do
   [ "$eth_type" = ethernet ] || continue
-  eth_conn=$(nmcli -g GENERAL.CONNECTION device show "$eth_dev" 2>/dev/null) || true
-  if [ -z "$eth_conn" ]; then
-    # No profile up (cable out): fix the netplan-made profile for this port, if there is one.
-    eth_conn=$(nmcli -t -f NAME con show 2>/dev/null | grep -xF "netplan-$eth_dev") || true
-  fi
+  eth_conn=$(wired_profile "$eth_dev")
   [ -n "$eth_conn" ] || continue
   eth_method=$(nmcli -g ipv4.method con show "$eth_conn")
   case "$eth_method" in
     link-local|disabled)
       sudo nmcli con mod "$eth_conn" ipv4.method auto
-      sudo nmcli device reapply "$eth_dev" >/dev/null 2>&1 || true   # no-op if the cable is out
+      nm_apply "$eth_conn" "$eth_dev"
       ok "wired $eth_dev ($eth_conn): IPv4 was '$eth_method', now DHCP (router gives the reserved address)" ;;
     *) ok "wired $eth_dev ($eth_conn): IPv4 is '$eth_method'" ;;
   esac
@@ -567,16 +587,24 @@ done < <(nmcli -t -f DEVICE,TYPE device 2>/dev/null)
 # times out is skipped; one that answers is believed, so the reliable ones go first.
 DNS_SERVERS="1.1.1.1 9.9.9.9"
 DNS_CHANGED=0
-# The wired connection: eth0 on the Pi, enp... or similar on a PC.
+# The wired connection: eth0 on the Pi, enp... or similar on a PC. The active one; with the cable out
+# (homeserver installed over Wi-Fi, 2026-12-16), the first wired port's profile, so DNS is set anyway.
 IFS=: read -r nm_conn nm_dev < <(nmcli -t -f NAME,TYPE,DEVICE con show --active 2>/dev/null | awk -F: '$2=="802-3-ethernet"{print $1":"$3; exit}') || true
 if [ -z "${nm_conn:-}" ]; then
-  warn "no active wired NetworkManager connection; backup DNS not set"
+  while IFS=: read -r eth_dev eth_type; do
+    [ "$eth_type" = ethernet ] || continue
+    nm_conn=$(wired_profile "$eth_dev"); nm_dev=$eth_dev
+    [ -n "$nm_conn" ] && break
+  done < <(nmcli -t -f DEVICE,TYPE device 2>/dev/null)
+fi
+if [ -z "${nm_conn:-}" ]; then
+  warn "no wired NetworkManager connection; backup DNS not set"
 elif [ "$(nmcli -g ipv4.dns con show "$nm_conn" | tr ',' ' ')" = "$DNS_SERVERS" ] \
      && [ "$(nmcli -g ipv4.dns-options con show "$nm_conn" | tr -d '\\')" = "timeout:2" ]; then   # -g prints timeout\:2
   ok "backup DNS already set ($DNS_SERVERS, then the router)"
 else
   sudo nmcli con mod "$nm_conn" ipv4.dns "$DNS_SERVERS" ipv4.dns-options "timeout:2"
-  sudo nmcli device reapply "$nm_dev" >/dev/null    # applies without dropping the link (SSH stays up)
+  nm_apply "$nm_conn" "$nm_dev"
   DNS_CHANGED=1
   ok "backup DNS set on $nm_conn: $DNS_SERVERS, then the router (2 s timeout)"
 fi
