@@ -32,6 +32,28 @@ REPORT="$OUT_DIR/$(date +%F).txt"
 sec() { printf '\n## %s\n' "$1"; }
 top() { sed -E 's/[0-9a-f]{12,}/<id>/g; s/[0-9]+/N/g' | cut -c1-220 | sort | uniq -c | sort -rn | head -"${1:-15}"; }
 
+# UFS storage has no SMART; the kernel exposes the chip's health descriptor (JEDEC UFS) next to the
+# controller in sysfs: life_time_estimation_a/b (wear in 10 % steps) and eol_info (spare blocks left).
+ufs_health_dir() {   # disk name -> its controller's health_descriptor folder, or fail
+  local p; p=$(readlink -f "/sys/block/$1/device" 2>/dev/null) || return 1
+  while [ "$p" != / ] && [ -n "$p" ]; do
+    [ -r "$p/health_descriptor/life_time_estimation_a" ] && { echo "$p/health_descriptor"; return 0; }
+    p=$(dirname "$p")
+  done
+  return 1
+}
+ufs_life() {   # 0x01..0x0A = 0-10 % .. 90-100 % of the rated life used, 0x0B = exceeded
+  local v=$(( $1 ))
+  if [ "$v" -eq 0 ]; then echo "not reported"
+  elif [ "$v" -le 10 ]; then echo "$(( (v - 1) * 10 ))-$(( v * 10 ))% of rated life used"
+  elif [ "$v" -eq 11 ]; then echo "rated life EXCEEDED"
+  else echo "unknown ($1)"; fi
+}
+ufs_eol() {   # 0x01 normal, 0x02 warning (80 % of spare blocks used), 0x03 urgent (90 %)
+  case $(( $1 )) in 0) echo "not reported";; 1) echo "normal";; 2) echo "WARNING: 80% of spare blocks used";;
+    3) echo "URGENT: 90% of spare blocks used";; *) echo "unknown ($1)";; esac
+}
+
 throttle_text() {   # decode vcgencmd get_throttled bits
   local v=$(( $1 )) out=()
   (( v & 0x1 ))     && out+=("UNDER-VOLTAGE NOW")
@@ -66,7 +88,14 @@ collect() {
 
   sec "Disks"
   df -h -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs 2>/dev/null
-  for d in $(lsblk -dno NAME,TYPE | awk '$2=="disk" && $1 !~ /^(zram|loop)/ {print $1}'); do
+  # Disks of 1 GB or more: a UFS chip (the Beelink's storage) also shows its two 4 MB boot areas as disks.
+  for d in $(lsblk -bdno NAME,TYPE,SIZE | awk '$2=="disk" && $3 >= 1e9 && $1 !~ /^(zram|loop)/ {print $1}'); do
+    if u=$(ufs_health_dir "$d"); then
+      echo "UFS health /dev/$d (no SMART on UFS; the chip's own health descriptor):"
+      echo "  wear A: $(ufs_life "$(cat "$u/life_time_estimation_a")"), wear B: $(ufs_life "$(cat "$u/life_time_estimation_b")")"
+      echo "  spare blocks (pre-EOL): $(ufs_eol "$(cat "$u/eol_info")")"
+      continue
+    fi
     echo "SMART /dev/$d:"
     { sudo -n smartctl -H -A -d sat "/dev/$d" 2>/dev/null || sudo -n smartctl -H -A "/dev/$d" 2>/dev/null; } |
       grep -E 'overall-health|Reallocated|Pending|Uncorrect|Wear_Level|Power_On_Hours|Temperature_Celsius|CRC_Error|Percentage Used|Media and Data|Unsafe Shutdowns|Available Spare' |
@@ -144,7 +173,12 @@ prev="$(ls -1t "$OUT_DIR"/*.txt | grep -vxF "$REPORT" | head -1)"
 if grep -qi 'raspberry pi' /proc/device-tree/model 2>/dev/null; then
   machine="a $(tr -d '\0' </proc/device-tree/model) ($(free -g | awk '/^Mem/ {print $2 + 1}') GB RAM, SSD over USB)"
 else
-  machine="an x86 mini PC: $(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1), $(free -g | awk '/^Mem/ {print $2 + 1}') GB RAM, NVMe SSD (no vcgencmd; CPU temperature is the x86_pkg_temp zone)"
+  # The system disk's kind: the Beelink EQi has UFS flash (no SMART; see ufs_health_dir), others NVMe.
+  root_disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
+  if ufs_health_dir "$root_disk" >/dev/null; then storage="UFS flash storage (health from its UFS descriptor, no SMART)"
+  elif [[ "$root_disk" == nvme* ]]; then storage="NVMe SSD"
+  else storage="SSD"; fi
+  machine="an x86 mini PC:$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1), $(free -g | awk '/^Mem/ {print $2 + 1}') GB RAM, $storage (no vcgencmd; CPU temperature is the x86_pkg_temp zone)"
 fi
 prompt="You are the weekly health reviewer for $HOST, the owner's home server: $machine, that runs a Docker homelab stack (~/claude/docker; see its CLAUDE.md) and Claude Code Remote Control, which the owner uses from a phone.
 
