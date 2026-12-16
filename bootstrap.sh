@@ -538,6 +538,30 @@ else
   ok "automatic security updates on (daily; no Docker, no reboot)"
 fi
 
+# Wired IPv4 by DHCP. When Ubuntu is installed with the cable unplugged (or over Wi-Fi), the installer
+# writes enp* to /etc/netplan/00-installer-config.yaml without `dhcp4: true`, and netplan then gives
+# NetworkManager ipv4.method=link-local: the port never asks the router for an address, only gets a
+# 169.254.x one, and the router's reserved 192.168.1.11 never arrives (homeserver, 2026-12-16).
+# NetworkManager saves the change to /etc/netplan/90-NM-<uuid>.yaml, so it survives reboots.
+# Only link-local/disabled are changed: a deliberate static (manual) address is left alone.
+while IFS=: read -r eth_dev eth_type; do
+  [ "$eth_type" = ethernet ] || continue
+  eth_conn=$(nmcli -g GENERAL.CONNECTION device show "$eth_dev" 2>/dev/null) || true
+  if [ -z "$eth_conn" ]; then
+    # No profile up (cable out): fix the netplan-made profile for this port, if there is one.
+    eth_conn=$(nmcli -t -f NAME con show 2>/dev/null | grep -xF "netplan-$eth_dev") || true
+  fi
+  [ -n "$eth_conn" ] || continue
+  eth_method=$(nmcli -g ipv4.method con show "$eth_conn")
+  case "$eth_method" in
+    link-local|disabled)
+      sudo nmcli con mod "$eth_conn" ipv4.method auto
+      sudo nmcli device reapply "$eth_dev" >/dev/null 2>&1 || true   # no-op if the cable is out
+      ok "wired $eth_dev ($eth_conn): IPv4 was '$eth_method', now DHCP (router gives the reserved address)" ;;
+    *) ok "wired $eth_dev ($eth_conn): IPv4 is '$eth_method'" ;;
+  esac
+done < <(nmcli -t -f DEVICE,TYPE device 2>/dev/null)
+
 # Backup DNS: public resolvers first, the router (from DHCP) after them, 2 s timeout. On 2026-11-20 the
 # router's DNS stopped answering for 5 hours, which crashed Remote Control 188 times. A server that
 # times out is skipped; one that answers is believed, so the reliable ones go first.
