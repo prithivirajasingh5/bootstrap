@@ -129,8 +129,10 @@ put opi-claude/hooks/sync-check.sh "$HOME/.claude/hooks/sync-check.sh" 0755 && o
 gs_tmp="$(mktemp -d)"; mkdir -p "$gs_tmp/opi-claude/commands"
 fetch gitsync.sh "$gs_tmp/gitsync.sh"; fetch opi-claude/commands/gitsync.md "$gs_tmp/opi-claude/commands/gitsync.md"
 bash "$gs_tmp/gitsync.sh" --install; rm -rf "$gs_tmp"
-# Settings: the session-start sync check, and every session's default permission mode
-# (permissions.defaultMode; without it new sessions start in Manual, not in $PERMISSION_MODE).
+# Settings: the session-start sync check, every session's default permission mode
+# (permissions.defaultMode; without it new sessions start in Manual, not in $PERMISSION_MODE), and the
+# auto-compact window: compact at 1M tokens (owner's choice, 2026-12-16; like `/autocompact 1M` for every
+# model, capped at the model's context window). Only added when absent, so a later change is kept.
 python3 - "$HOME/.claude/settings.json" "$PERMISSION_MODE" <<'PY'
 import json, os, sys
 path, mode = sys.argv[1], sys.argv[2]
@@ -147,6 +149,9 @@ perms = d.setdefault("permissions", {})
 if perms.get("defaultMode") != mode:
     perms["defaultMode"] = mode; changed = True
     print("    \u2713 default permission mode for new sessions:", mode)
+if "autoCompactWindow" not in d:
+    d["autoCompactWindow"] = 1000000; changed = True
+    print("    \u2713 auto-compact window for every session: 1M tokens")
 if changed:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(d, open(path, "w"), indent=2)
