@@ -46,7 +46,20 @@ hostname `homeserver`, booting to text mode (`desktop on` starts GNOME), optiona
   SIGTTIN when run from a terminal (`</dev/null`; reproduced and verified under `ssh -tt`).
 
 ## In progress
-- Nothing half-done. Waiting for the Beelink.
+- **Switch-over to homeserver (Beelink), 2026-12-16.** Done on opi: final stack backup `bf0f4a78`
+  (pCloud), router reservation 192.168.1.11 -> homeserver's Ethernet MAC 50:bb:b5:db:73:3e (nvram
+  backup in docker `router/backup/2026-12-16/`, seed in `router/install.sh` LEASES), then opi shut down.
+  On homeserver: reboot (to get .11), bootstrap with restore yes, start yes, Claude yes.
+  Left to do, from homeserver:
+  1. `.12` reservation: still the Pi's Wi-Fi (e4:5f:01:72:37:fa=pi_wifi). Owner wants it on homeserver's
+     Wi-Fi MAC: find it (`ip -br link`), nvram backup, swap it like .11 (sed on static_leases, commit,
+     stop/startservice dnsmasq), update LEASES in docker `router/install.sh`.
+  2. IPv6 from the internet: docker `router/jffs/firewall/ipv6.sh` PI_SUFFIX is the Pi's EUI-64; Ubuntu
+     uses stable-privacy addresses. Pin homeserver's IPv6 token (NetworkManager `ipv6.addr-gen-mode eui64`
+     or a fixed token) via pi-bootstrap, then update PI_SUFFIX and `router/install.sh`.
+  3. Check `NETBLOCK_PROTECTED_MACS` / netwatch names in docker `.env` for the Pi's MACs; add homeserver's.
+  4. Check vitals on the real hardware (NVMe SMART line, x86_pkg_temp) and the weekly health report.
+  5. claude-home CLAUDE.md: a homeserver section (it still describes the Pi as the server).
 
 ## Next step
 1. Laptop didn't answer Wake-on-LAN on 2026-12-11 (owner pressed the button). Find out why
