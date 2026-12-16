@@ -74,13 +74,12 @@ hostname `homeserver`, booting to text mode (`desktop on` starts GNOME), optiona
   - Owner's decision: **no laptop offloading / Wake-on-LAN work** any more (claude-home CLAUDE.md).
 
 ## In progress
-- Nothing half-done. homeserver runs everything; `ssh user@192.168.1.11` (LAN) or `hs.prithivirajasingh.com`.
+- Nothing half-done. homeserver is wired only (owner removed the Nithupri50 Wi-Fi profile, 2026-12-16;
+  `.env` WIFI1/WIFI2 are not in range, so Wi-Fi idles). It runs everything; `ssh user@192.168.1.11` (LAN) or `hs.prithivirajasingh.com`.
 
 ## Next step
 1. Owner: change each WireGuard device's Endpoint from `opi.` to `hs.prithivirajasingh.com:51820`
    (same keys); the laptop's `~/.ssh/config` `Host opi` still points at opi.* too.
-2. Wi-Fi: bootstrap keeps `Nithupri50` (the install-time network) only while it is in use; on a later
-   run it is forgotten unless added to `.env` as `WIFI1`/`WIFI2`. Decide which Wi-Fi homeserver keeps.
-3. Optional: delete the stale `opi` A/AAAA records in Cloudflare once no device uses opi.*.
-4. A docker test failed once and passed 5 runs after (2026-12-16, during a telegram restart): find
+2. Optional: delete the stale `opi` A/AAAA records in Cloudflare once no device uses opi.*.
+3. A docker test failed once and passed 5 runs after (2026-12-16, during a telegram restart): find
    the flaky test if it shows up again.
