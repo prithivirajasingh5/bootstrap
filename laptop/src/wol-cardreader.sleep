@@ -1,0 +1,7 @@
+#!/bin/bash
+# systemd-sleep hook: same unbind before hibernate (units aren't stopped then), rebind on resume.
+# Not for plain suspend: RAM stays powered there and WoL already works.
+case "$1/${2:-}" in
+  pre/hibernate|pre/hybrid-sleep|pre/suspend-then-hibernate) /usr/local/sbin/cardreader-power unbind ;;
+  post/hibernate|post/hybrid-sleep|post/suspend-then-hibernate) /usr/local/sbin/cardreader-power bind ;;
+esac

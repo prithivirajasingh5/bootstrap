@@ -1,0 +1,6 @@
+# laptop-bootstrap: override the shipped GDM dconf profile (/usr/share/dconf/profile/gdm) to add a writable
+# system-db ('gdm'), so our no-idle-suspend default in /etc/dconf/db/gdm.d reaches the login greeter. Keeps
+# the stock file-db default so nothing else about the greeter changes. /etc wins over /usr/share.
+user-db:user
+system-db:gdm
+file-db:/var/lib/gdm3/greeter-dconf-defaults

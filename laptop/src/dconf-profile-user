@@ -1,0 +1,4 @@
+# laptop-bootstrap: give the normal user session a system-db ('local') so our no-idle-suspend default in
+# /etc/dconf/db/local.d applies to every user. Keeps the user-db writable (user can still change things).
+user-db:user
+system-db:local

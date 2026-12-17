@@ -1,0 +1,24 @@
+#!/bin/bash
+# Unbind/rebind the Realtek RTL8411B card reader (PCI 10ec:5287).
+# It shares one chip with the Ethernet port (10ec:8168). At poweroff its driver (rtsx_pci) puts the
+# whole chip into its lowest power state, which also cuts the Ethernet's standby power, so a
+# Wake-on-LAN magic packet is never heard. Unbinding it first keeps WoL working. See docs/wol.md.
+# Usage: cardreader-power unbind|bind
+set -u
+SYSFS=${SYSFS:-/sys}
+action=${1:-}
+case "$action" in unbind|bind) ;; *) echo "usage: $0 unbind|bind" >&2; exit 2 ;; esac
+
+found=0
+for d in "$SYSFS"/bus/pci/devices/*; do
+  [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10ec ] && [ "$(cat "$d/device" 2>/dev/null)" = 0x5287 ] || continue
+  found=1
+  dev=${d##*/}
+  if [ "$action" = unbind ]; then
+    if [ -e "$d/driver" ]; then echo "$dev" > "$d/driver/unbind" && echo "unbound $dev"; fi
+  else
+    if [ ! -e "$d/driver" ]; then echo "$dev" > "$SYSFS/bus/pci/drivers/rtsx_pci/bind" && echo "bound $dev"; fi
+  fi
+done
+[ $found = 1 ] || echo "no RTL8411B card reader found; nothing to do"
+exit 0

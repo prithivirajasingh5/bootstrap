@@ -1,0 +1,7 @@
+#!/bin/sh
+# NetworkManager dispatcher (installed as /etc/NetworkManager/dispatcher.d/50-home-vpn): after any
+# real network change, decide again whether the home VPN should be up. Not for the tunnel's own events.
+# Detached with systemd-run so nmcli doesn't run inside the dispatcher's own call; log: journalctl -t home-vpn
+case "$2" in up|down|dhcp4-change|connectivity-change) ;; *) exit 0 ;; esac
+[ "${CONNECTION_ID:-}" = home-vpn ] && exit 0
+systemd-run --no-block --collect --quiet -p SyslogIdentifier=home-vpn /usr/local/lib/laptop-bootstrap/home-vpn

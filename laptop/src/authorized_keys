@@ -1,0 +1,4 @@
+# Keys allowed to SSH into raj-laptop. install.sh puts these lines in the user's ~/.ssh/authorized_keys
+# between markers (lines outside the markers are kept). Remove a line here + re-run install.sh = locked out.
+# opi (the Pi), only from its LAN address. Private key: docker/.env LAPTOP_SSH_KEY_B64 -> ~/.ssh/laptop on the Pi.
+from="192.168.1.11" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOCGo9zDxLoJeyF7lzV3W865BV9vbwqDqZIno/txX0iR opi-laptop

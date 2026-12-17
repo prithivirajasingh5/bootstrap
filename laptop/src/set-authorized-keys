@@ -1,0 +1,11 @@
+#!/bin/bash
+# set-authorized-keys <keys file> <authorized_keys>: replace our marked block with the keys file's
+# non-comment lines; everything outside the markers is left alone. Prints "changed" or "unchanged".
+set -eu
+src=$1; dst=$2
+begin="# >>> laptop-bootstrap >>>"; end="# <<< laptop-bootstrap <<<"
+touch "$dst"
+rest=$(awk -v b="$begin" -v e="$end" '$0==b{skip=1;next} $0==e{skip=0;next} !skip' "$dst")
+keys=$(grep -v -e '^#' -e '^[[:space:]]*$' "$src" || true)
+new=$(printf '%s%s%s\n%s\n%s' "$rest" "${rest:+$'\n'}" "$begin" "$keys" "$end")
+if [ "$(cat "$dst")" = "$new" ]; then echo unchanged; else printf '%s\n' "$new" > "$dst"; echo changed; fi

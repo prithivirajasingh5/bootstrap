@@ -1,0 +1,39 @@
+#!/bin/bash
+# Put the docker-stack jobs (messenger, ren, run, ...) on PATH, and remove the old /usr/local/bin
+# bind mount. The jobs folder is ~/claude/docker/python-jobs/jobs; `messenger` finds the stack's .env
+# two folders up from its own realpath, so it must be reached by that real path (not via a bind mount
+# onto /usr/local/bin, where the realpath becomes /usr/.env and the lookup fails).
+#
+# We add it to ~/.zprofile, NOT ~/.zshrc like the Pi: the laptop's messenger is called from
+# non-interactive LOGIN shells (Claude's `zsh -l -c` tool, overnight jobs), which read .zprofile but
+# not .zshrc. We PREPEND so it wins even while the old /usr/local/bin mount lingers until a reboot.
+# (systemd/cron still get their own PATH; those call messenger by full path + MESSENGER_ENV_FILE.)
+#
+# Idempotent. Overridable for tests: FSTAB, PROFILE, JOBS, MOUNT (mount point), NO_UMOUNT=1.
+set -u
+FSTAB=${FSTAB:-/etc/fstab}
+PROFILE=${PROFILE:?PROFILE not set}
+JOBS=${JOBS:?JOBS not set}
+MOUNT=${MOUNT:-/usr/local/bin}
+MARK="# laptop-bootstrap: docker-stack jobs on PATH"
+
+# (a) remove the bind-mount line from fstab (2nd field == mount point, options contain 'bind')
+if [ -f "$FSTAB" ] && awk -v m="$MOUNT" '$2==m && $4 ~ /bind/{f=1} END{exit !f}' "$FSTAB"; then
+  tmp=$(mktemp); awk -v m="$MOUNT" '!($2==m && $4 ~ /bind/)' "$FSTAB" > "$tmp"
+  cat "$tmp" > "$FSTAB"; rm -f "$tmp"
+  echo "removed $MOUNT bind mount from $FSTAB"
+fi
+
+# (b) unmount it if currently mounted (skipped in tests with NO_UMOUNT=1; may be busy -> clears at reboot)
+if [ "${NO_UMOUNT:-0}" != 1 ] && findmnt -no SOURCE "$MOUNT" >/dev/null 2>&1; then
+  umount "$MOUNT" && echo "unmounted $MOUNT" || echo "WARNING: $MOUNT busy; the fstab line is gone, so it clears at the next reboot"
+fi
+
+# (c) ensure the PATH block in ~/.zprofile (idempotent; literal $HOME/$PATH, expanded at login)
+if ! grep -qF "$MARK" "$PROFILE" 2>/dev/null; then
+  { printf '\n%s\n' "$MARK"
+    # shellcheck disable=SC2016  # literal $HOME/$PATH written into .zprofile on purpose
+    printf '%s\n' '[ -d "$HOME/claude/docker/python-jobs/jobs" ] && export PATH="$HOME/claude/docker/python-jobs/jobs:$PATH"'
+  } >> "$PROFILE"
+  echo "added jobs PATH block to $PROFILE"
+fi

@@ -1,0 +1,75 @@
+# laptop-bootstrap — rebuild raj-laptop with one command
+
+`raj-laptop` (Acer Predator PH315-51) is the Pi's always-on Wake-on-LAN compute/storage backup. This
+repo rebuilds it the way `pi-bootstrap` rebuilds the Pi: one idempotent script.
+
+## One command (fresh Ubuntu 24.04 → fully configured laptop)
+
+Run **as your normal user — not with sudo** (it uses sudo itself where needed):
+
+```sh
+~/claude/laptop-bootstrap/bootstrap.sh
+```
+
+`bootstrap.sh` does the prerequisite layer that `install.sh` assumes, then calls `install.sh`:
+
+1. Passwordless sudo
+2. Base packages (git, git-crypt, gnupg, age, ethtool, NetworkManager, openssh-server, docker, …)
+3. **Credentials** — reuses pi-bootstrap's *public* `secrets.age` (one passphrase → your GPG key +
+   GitHub token). pi-bootstrap is not modified. GitHub falls back to a phone device code.
+4. Claude Code (`~/.local/bin/claude`)
+5. Clone pi-bootstrap + `gitsync --install` → clones **every** repo (docker, gowild-checking, uki,
+   claude-home, …), git-crypt-unlocks them, installs the 2-minute sync timer, links the shared `CLAUDE.md`
+6. **Project toolchains** — gowild-checking (Node + Playwright/Chromium), uki (debootstrap, squashfs,
+   ukify, qemu, …). Best-effort: a toolchain hiccup warns, it doesn't block the services.
+7. `install.sh` — the services + normal sleep (below)
+
+It's idempotent: completed steps are skipped on re-run. If it stops at Claude Remote Control, do the
+one-time `cd ~/claude && claude remote-control` (answer `y`, wait for "waiting for connections", Ctrl-C)
+and re-run.
+
+## Human prerequisites (what the script can't do)
+
+Same spirit as pi-bootstrap needing Pi OS already flashed:
+
+1. **Ubuntu 24.04 installed** with the existing btrfs `@`-subvolumes (`@claude`, `@home`, `@data`, …).
+   Repartitioning is the OS installer's job.
+2. Ethernet connected; your user account exists.
+3. This repo is **private**, so clone it before bootstrap can run:
+   ```sh
+   gh auth login            # device code on your phone (or skip — bootstrap can sign gh in itself)
+   git clone https://github.com/prithivirajasingh5/laptop-bootstrap ~/claude/laptop-bootstrap
+   ```
+
+## Out of scope
+
+- **Media** (`~/movies`, `~/movies_archive`, `~/Downloads`) — not important, not restored.
+- btrfs partitioning/subvolumes — the OS installer's job.
+- Validating the *full* fresh-machine path can't be done on the live laptop; the risky middle (packages
+  → secrets → clone → toolchains) is best checked in a throwaway Ubuntu 24.04 VM/container. On the live
+  machine, re-running is the idempotency check, plus `shellcheck` + `tests/*.sh`.
+
+## Just the services / just a tweak
+
+```sh
+sudo ~/claude/laptop-bootstrap/install.sh      # WoL, SSH, claude-remote (+ Claude settings), claude-signin, home-vpn profile (manual), ARP, normal sleep
+```
+
+### Sleep (step 7)
+
+The laptop sleeps only on demand: suspend and hibernate work from the menu, power key or `systemctl`, but
+never automatically: GNOME and the GDM greeter have idle auto-suspend off (`src/dconf-no-suspend`, a dconf
+system default loaded by `src/dconf-profile-user` / `src/dconf-profile-gdm`). Closing the lid does nothing (`src/logind-lid.conf`). The only automatic sleep: at 5% battery it
+hibernates (step 7e sets `PercentageAction=5`, `CriticalPowerAction=Hibernate` in `/etc/UPower/UPower.conf`). Hibernate
+needs `src/polkit-hibernate.rules`: Ubuntu's own polkit rules forbid it for everyone. Until 2026-12-16 it never slept (it was the Pi's always-on WoL box); the homeserver took over
+that job, so step 7 also removes the old never-sleep config if it is still installed (logind
+drop-ins, masked sleep targets). Hibernate uses the swap partition
+(`resume=` on the kernel line); WoL from hibernate is prepared by the card-reader hook (`docs/wol.md`).
+
+## Develop
+
+```sh
+shellcheck src/* install.sh bootstrap.sh tests/*.sh
+for t in tests/*.sh; do bash "$t"; done
+```
+Every new feature needs a test. See `docs/wol.md` for the Wake-on-LAN story.

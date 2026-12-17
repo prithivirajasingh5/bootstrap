@@ -1,0 +1,35 @@
+#!/bin/bash
+# home-vpn: the router's WireGuard (NetworkManager connection "home-vpn", 10.98.98.3) is on when the
+# laptop is away from home and off at home, where 192.168.1.0/24 would be both local and in the tunnel.
+# Run by the NetworkManager dispatcher (home-vpn.dispatcher) on every network change, and by install.sh.
+# Home = the default gateway is 192.168.1.1 AND answers with our router's MAC (many networks use .1).
+# Prints what it did. Settings for tests: HOME_VPN_CON, HOME_GW, HOME_GW_MAC.
+set -u
+CON=${HOME_VPN_CON:-home-vpn}
+GW=${HOME_GW:-192.168.1.1}
+MAC=${HOME_GW_MAC:-3c:37:86:69:4a:bf}
+
+gateways() { ip -4 route show default | awk '{for (i=1;i<NF;i++) if ($i=="via") print $(i+1)}'; }
+at_home() {
+  gateways | grep -qx "$GW" || return 1
+  ping -c 1 -W 1 "$GW" >/dev/null 2>&1           # fills the neighbour table
+  ip neigh show "$GW" | grep -qi "lladdr $MAC"
+}
+active() { nmcli -t -f NAME connection show --active | grep -qx "$CON"; }
+
+if at_home; then
+  want=down why="at home"
+elif [ -n "$(gateways)" ]; then
+  want=up why="away from home"
+else
+  want=down why="offline"
+fi
+if [ "$want" = up ]; then
+  if active; then echo "home-vpn: $why, tunnel already up"
+  elif nmcli connection up "$CON" >/dev/null 2>&1; then echo "home-vpn: $why, tunnel up"
+  else echo "home-vpn: $why, but the tunnel did not come up"; exit 1; fi
+else
+  if ! active; then echo "home-vpn: $why, tunnel already down"
+  elif nmcli connection down "$CON" >/dev/null 2>&1; then echo "home-vpn: $why, tunnel down"
+  else echo "home-vpn: $why, but the tunnel did not go down"; exit 1; fi
+fi

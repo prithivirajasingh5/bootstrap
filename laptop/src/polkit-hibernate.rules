@@ -1,0 +1,13 @@
+// laptop-bootstrap: allow hibernate. Ubuntu disables it for everyone in
+// /usr/share/polkit-1/rules.d/com.ubuntu.desktop.rules ("Disable hibernate by default"). polkit runs rule
+// files in filename order and the first one to answer wins, so this 10-... file goes first. Only for an
+// admin (sudo group) in an active local session, i.e. someone sitting at the laptop.
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.upower.hibernate" ||
+         action.id == "org.freedesktop.login1.hibernate" ||
+         action.id == "org.freedesktop.login1.handle-hibernate-key" ||
+         action.id == "org.freedesktop.login1.hibernate-multiple-sessions") &&
+        subject.local && subject.active && subject.isInGroup("sudo")) {
+        return polkit.Result.YES;
+    }
+});

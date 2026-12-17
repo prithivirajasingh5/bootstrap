@@ -1,0 +1,12 @@
+[Unit]
+Description=Unbind RTL8411B card reader at shutdown so Ethernet keeps Wake-on-LAN power
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+# Runs when the unit is stopped, i.e. during poweroff/reboot.
+ExecStop=/usr/local/sbin/cardreader-power unbind
+
+[Install]
+WantedBy=multi-user.target

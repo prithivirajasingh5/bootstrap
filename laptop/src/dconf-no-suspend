@@ -1,0 +1,7 @@
+# laptop-bootstrap: GNOME (user session) and GDM (login greeter) never suspend on their own when idle.
+# Sleep is on demand only (menu, `systemctl suspend` / `hibernate`); the owner wants it enabled, not automatic.
+# Installed as a dconf system-db default (into local.d AND gdm.d) so it applies to every user and to the
+# no-login greeter, reproducibly. See src/dconf-profile-user, src/dconf-profile-gdm.
+[org/gnome/settings-daemon/plugins/power]
+sleep-inactive-ac-type='nothing'
+sleep-inactive-battery-type='nothing'

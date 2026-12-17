@@ -1,0 +1,61 @@
+# The laptop's slice of the Pi's python-jobs stack: the python-jobs image + flask, and nothing else
+# (no bot, ddns, nginx, ... — those are the Pi's singletons and would clash with it). Build context,
+# Dockerfile and secrets all come from the docker repo, so there is one source of truth. install.sh
+# renders this from laptop-jobs.yml.in (@HOME@ -> the user's home) to /usr/local/lib/laptop-bootstrap.
+name: laptop-jobs
+
+# Container logs: 5 x 50 MB each (Docker's default json-file has no cap at all), like the Pi's stack.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+services:
+  # Always-on container with the stack's Python + secrets (env_file). Gives container-based messenger
+  # for jobs that prefer it: `docker exec laptop-python-jobs messenger "..."`. Mirrors the Pi's base.
+  python-jobs:
+    image: python-jobs
+    build:
+      context: @HOME@/claude/docker
+      dockerfile: python-jobs/Dockerfile
+      target: base
+    container_name: laptop-python-jobs
+    logging: *logging
+    network_mode: host
+    env_file:
+      - @HOME@/claude/docker/.env
+    volumes:
+      - @HOME@/claude/docker/shared:/shared
+      - @HOME@/claude/docker/python-jobs/jobs:/scripts
+    restart: unless-stopped
+    command: ["sleep", "infinity"]
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import requests' && test -x /scripts/messenger"]
+      interval: 120s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # The same HTTP endpoint the Pi runs (myflask.py, :8000): /ping/, /ip/, and /notify/ (POST text ->
+  # Telegram, refused for non-localhost callers). On host network like the Pi; no nginx in front here.
+  flask:
+    image: python-jobs
+    depends_on:
+      - python-jobs
+    container_name: laptop-flask
+    logging: *logging
+    network_mode: host
+    env_file:
+      - @HOME@/claude/docker/.env
+    volumes:
+      - @HOME@/claude/docker/shared:/shared
+      - @HOME@/claude/docker/python-jobs/jobs:/scripts
+    restart: unless-stopped
+    command: ["python3", "/scripts/myflask.py"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8000/ping/ >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
