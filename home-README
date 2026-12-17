@@ -7,7 +7,7 @@ SSH
   into the laptop (from this Pi)          ssh laptop
   laptop vitals (battery, temps, ...)     send "laptop" to the bot
   let a new device ssh in (any phone)     paste its .pub line to the Telegram bot (or add it to authorized_keys_opi on github.com/prithivirajasingh5/authorized-keys, live in 2 min)
-  Pi / GitHub lost its SSH key list       send "keys restore" to the bot (when keysync offers it)
+  lock a device out (remove its SSH key)  on github.com authorized-keys: write "delete " in front of its line (deleting the line does nothing)
   into this Pi (from another device)      ssh -i ~/.ssh/opi_ed25519 pi@192.168.1.11
                                           (keys only, no passwords; the key + how-to: GitHub repo ssh-keys)
   get my SSH keys on a new device         gh repo clone prithivirajasingh5/ssh-keys && cd ssh-keys && git-crypt unlock
