@@ -18,17 +18,16 @@
 - Nothing half-done. raj-laptop tested 2026-12-17: gitsync cloned `~/claude/bootstrap` and relinked itself;
   `~/claude/bootstrap/bootstrap.sh` handed over to `laptop/` and finished (exit 0, every service ok).
   Unrelated warnings there: gowild-checking `npm ci` permission error; Wake-on-LAN off (`Wake-on: d`,
-  not maintained by the owner's choice). homeserver's `~/claude/laptop-bootstrap` deleted.
+  not maintained by the owner's choice). Leftover old folders deleted on both machines.
 - 2026-12-17 Machine question (numbered, default guessed, saved in `~/.config/pi-bootstrap/machine`) and
   strict y/n answers: tested on homeserver (asked, Enter = home server; re-run with no input reused the
   saved answer) and raj-laptop (asked, default 2 = laptop, handed over, finished); helpers tested with
   wrong answers; MACHINE=pi on a PC and MACHINE=bogus stop before changing anything.
 
 ## Next step
-1. Ask the owner before deleting the laptop's leftovers `~/claude/pi-bootstrap` and `~/claude/laptop-bootstrap`.
-2. Stage 2 (optional): one Claude Remote Control setup for both machines (laptop/install.sh steps 3-4
+1. Stage 2 (optional): one Claude Remote Control setup for both machines (laptop/install.sh steps 3-4
    still have their own unit templates in `laptop/src/*.service.in`, separate from `claude-remote.sh`).
-3. Owner: change each WireGuard device's Endpoint from `opi.` to `hs.prithivirajasingh.com:51820`
+2. Owner: change each WireGuard device's Endpoint from `opi.` to `hs.prithivirajasingh.com:51820`
    (same keys); the laptop's `~/.ssh/config` `Host opi` still points at opi.* too.
-4. Optional: delete the stale `opi` A/AAAA records in Cloudflare once no device uses opi.*.
-5. A docker test failed once and passed 5 runs after (2026-12-16): find the flaky test if it recurs.
+3. Optional: delete the stale `opi` A/AAAA records in Cloudflare once no device uses opi.*.
+4. A docker test failed once and passed 5 runs after (2026-12-16): find the flaky test if it recurs.
