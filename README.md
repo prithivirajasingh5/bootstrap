@@ -5,11 +5,22 @@ One command turns a freshly flashed Raspberry Pi, **or an x86 mini PC running Ub
 highlighting, autosuggestions and tab completion, the media folders, and the full Docker stack from
 the private [`docker`](https://github.com/prithivirajasingh5/docker) repo — cloned, decrypted and started.
 
+## Copy this
+
+**Mini PC, Ubuntu Desktop** (the home server; has `wget`, no `curl` yet). Run in Terminal as `user`:
+
+```bash
+bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
+```
+
+**Raspberry Pi OS Lite**. Run as `pi` over SSH:
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
 ```
 
-Run it as `pi` in an SSH session on the Pi. It is **safe to re-run**: each step checks first and
+Read [Before you run it](#before-you-run-it) or [Mini PC](#mini-pc-ubuntu-desktop) first on a fresh
+machine. It is **safe to re-run**: each step checks first and
 skips what is already done, so after a failure just fix the cause and run it again.
 
 > This repo is public on purpose (so `curl` works without logging in). It holds **no plaintext secrets**:
@@ -35,7 +46,7 @@ desktop for the TV that is off unless you want it.
    ```bash
    bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
    ```
-   (The same line, ready to copy: <https://prithivirajasingh.com/bootstrap>, served by the stack's nginx.)
+   (Ready to copy: [Copy this](#copy-this) above; also <https://prithivirajasingh.com/bootstrap>, served by the stack's nginx, so only while a server is up.)
 3. Answer the questions (below), then let it run.
 
 What it does differently on this machine (detected automatically; nothing to choose):
