@@ -1,4 +1,4 @@
-# ~/.zshrc — installed by pi-bootstrap (https://github.com/prithivirajasingh5/pi-bootstrap)
+# ~/.zshrc — installed by bootstrap (https://github.com/prithivirajasingh5/bootstrap)
 # Re-running bootstrap.sh replaces this file (the previous one is backed up to ~/.zshrc.bak.<time>).
 # Put personal additions in ~/.zshrc.local instead; it is sourced at the end and never overwritten.
 

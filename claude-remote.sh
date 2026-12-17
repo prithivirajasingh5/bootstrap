@@ -2,7 +2,7 @@
 # =============================================================================
 # claude-remote.sh — Claude Code on this Pi, reachable from the Claude mobile app (Remote Control)
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/claude-remote.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/claude-remote.sh)
 #
 # Run as your normal user (pi) in an interactive SSH session. bootstrap.sh runs it too (question 3/3).
 # Safe to re-run: every step checks first and skips what is already done.
@@ -11,7 +11,7 @@
 #   2. signs in to your claude.ai account (once: open the printed URL, approve, paste the code back).
 #      Remote Control needs a real claude.ai login; a `claude setup-token` token can't open it.
 #   3. GitHub: installs gh, signs it in (device code you approve on the phone), lets git use it, and
-#      clones pi-bootstrap into ~/claude so setup changes can be made and pushed from the Pi
+#      clones bootstrap into ~/claude so setup changes can be made and pushed from the Pi
 #   4. workspace (~/claude): /new-project and /git-check, CLAUDE.md (the shared rules from the private
 #      claude-home repo, linked by gitsync --install),
 #      the session-start sync check, gitsync (2-minute auto pull/push + /gitsync), your GPG public key for git-crypt, and the one-time
@@ -38,7 +38,7 @@ CLAUDE="$HOME/.local/bin/claude"
 UNIT=claude-remote.service
 SIGNIN_UNIT=claude-signin.service
 SIGNIN_BIN=/usr/local/bin/claude-signin
-BOOTSTRAP_RAW="https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main"
+BOOTSTRAP_RAW="https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main"
 # Companion files: from PI_BOOTSTRAP_DIR (bootstrap.sh run from a clone), next to this script, or GitHub.
 SRC_DIR="${PI_BOOTSTRAP_DIR:-}"
 if [ -z "$SRC_DIR" ] && [ -f "${BASH_SOURCE[0]:-}" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/claude-signin.py" ]; then
@@ -109,11 +109,11 @@ else
   ok "gh signed in as $(gh api user --jq .login)"
 fi
 gh auth setup-git; ok "git uses gh for https://github.com"
-if [ -d "$WORKDIR/pi-bootstrap/.git" ]; then
-  ok "$WORKDIR/pi-bootstrap present (setup changes are made and pushed there)"
+if [ -d "$WORKDIR/bootstrap/.git" ]; then
+  ok "$WORKDIR/bootstrap present (setup changes are made and pushed there)"
 else
-  mkdir -p "$WORKDIR"; git clone -q https://github.com/prithivirajasingh5/pi-bootstrap.git "$WORKDIR/pi-bootstrap" </dev/null
-  ok "cloned pi-bootstrap into $WORKDIR/pi-bootstrap"
+  mkdir -p "$WORKDIR"; git clone -q https://github.com/prithivirajasingh5/bootstrap.git "$WORKDIR/bootstrap" </dev/null
+  ok "cloned bootstrap into $WORKDIR/bootstrap"
 fi
 
 # =========================================================================================

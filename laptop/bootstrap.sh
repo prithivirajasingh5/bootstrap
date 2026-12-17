@@ -1,39 +1,36 @@
 #!/usr/bin/env bash
 # =============================================================================
-# laptop-bootstrap/bootstrap.sh — one command to rebuild raj-laptop from a fresh Ubuntu 24.04.
+# bootstrap/laptop/bootstrap.sh — one command to rebuild raj-laptop from a fresh Ubuntu 24.04.
 #
-# Like pi-bootstrap for the Pi: it brings up the *prerequisite* layer this repo's install.sh assumes
+# The laptop half of the bootstrap repo (the root bootstrap.sh does the server and hands raj-laptop
+# over to this script). It brings up the *prerequisite* layer this repo's install.sh assumes
 # (credentials, packages, Claude Code, every repo via gitsync, project toolchains) and then runs
 # ./install.sh (the services + normal-sleep cleanup). Idempotent: safe to re-run any time.
 #
-#   Run AS your normal user (NOT with sudo — it uses sudo itself where needed):
-#       ~/claude/laptop-bootstrap/bootstrap.sh
+#   Run AS your normal user (NOT with sudo — it uses sudo itself where needed), either form:
+#       bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
+#       ~/claude/bootstrap/laptop/bootstrap.sh
 #
-# Human prerequisites (the equivalent of pi-bootstrap needing Pi OS already flashed):
+# Human prerequisites (the equivalent of the server needing its OS installed):
 #   1. Ubuntu 24.04 installed with the btrfs @-subvolumes (@claude/@home/@data…). The OS installer's
 #      job, not this script. Media (~/movies, ~/Downloads) is out of scope — not restored.
-#   2. Ethernet connected; your user account exists.
-#   3. This repo is private, so it must be cloned before bootstrap can run. Once:
-#        gh auth login                       # device code on your phone (or skip; bootstrap can sign in)
-#        git clone https://github.com/prithivirajasingh5/laptop-bootstrap ~/claude/laptop-bootstrap
+#   2. Ethernet connected; your user account exists; hostname raj-laptop.
 #
-# Credentials are reused from pi-bootstrap's PUBLIC secrets.age (your GPG key + GitHub token) by curl —
-# pi-bootstrap itself is not modified. Secrets are only typed at the hidden age passphrase prompt and are
-# shredded on exit. Changing this script? Check README / home-README cheat sheet.
+# Credentials come from this repo's secrets.age (your GPG key + GitHub token; the same bundle the server
+# uses). Secrets are only typed at the hidden age passphrase prompt and are shredded on exit.
+# Changing this script? Check README / home-README cheat sheet.
 # =============================================================================
 set -Eeuo pipefail
 cd "$(dirname "$0")"
+REPO="$(cd .. && pwd)"   # the bootstrap repo (this script is in its laptop/ folder)
 
-OWNER=prithivirajasingh5
-SECRETS_URL="https://raw.githubusercontent.com/$OWNER/pi-bootstrap/main/secrets.age"
-PIBOOT_URL="https://github.com/$OWNER/pi-bootstrap.git"
 CLAUDE_INSTALL="https://claude.ai/install.sh"
 GPG_KEY=36495943FBDA0DF535B6FBA2E9A09FE2F41B0BFC   # your GPG key: unlocks every git-crypt repo
 GIT_NAME="Prithivirajasingh K"
 GIT_EMAIL="prithivirajasingh5@gmail.com"
 ROOT="$HOME/claude"
 
-# ---- output helpers (same shape as pi-bootstrap) ---------------------------------------
+# ---- output helpers (same shape as the server's bootstrap.sh) ---------------------------------------
 STEP=""
 step() { STEP="$*"; printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 info() { printf '    %s\n' "$*"; }
@@ -48,11 +45,11 @@ trap cleanup EXIT
 
 apt_install() { sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get install -y -qq "$@" >/dev/null; }
 
-# Download pi-bootstrap's public secrets.age and decrypt it into BUNDLE_DIR (age asks for the passphrase).
+# Decrypt this repo's secrets.age into BUNDLE_DIR (age asks for the passphrase).
 open_bundle() {
   command -v age >/dev/null || { info "installing age (decrypts the secrets bundle)"; apt_install age; }
   BUNDLE_DIR="$(mktemp -d)"; chmod 700 "$BUNDLE_DIR"
-  curl -fsSL "$SECRETS_URL" -o "$BUNDLE_DIR/secrets.age" 2>/dev/null || { warn "no secrets.age at $SECRETS_URL"; return 1; }
+  cp "$REPO/secrets.age" "$BUNDLE_DIR/secrets.age" 2>/dev/null || { warn "no $REPO/secrets.age"; return 1; }
   local attempt
   for attempt in 1 2 3; do
     info "enter your bootstrap passphrase (Google Drive → Confidential); input is hidden"
@@ -106,7 +103,7 @@ else
 fi
 
 # =========================================================================================
-step "Step 3/7  Credentials (reuse pi-bootstrap's secrets.age)"
+step "Step 3/7  Credentials (secrets.age)"
 need_github=0; gh auth status >/dev/null 2>&1 || need_github=1
 need_gpg=0;    gpg --list-secret-keys "$GPG_KEY" >/dev/null 2>&1 || need_gpg=1
 [ "$need_github" = 0 ] && ok "GitHub: gh signed in as $(gh api user --jq .login 2>/dev/null)"
@@ -144,13 +141,11 @@ if [ -x "$HOME/.local/bin/claude" ] || command -v claude >/dev/null; then ok "Cl
 else curl -fsSL "$CLAUDE_INSTALL" | bash >/dev/null; ok "installed Claude Code → ~/.local/bin/claude"; fi
 
 # =========================================================================================
-step "Step 5/7  Clone pi-bootstrap + gitsync (clones every other repo, unlocks git-crypt)"
-if [ ! -d "$ROOT/pi-bootstrap/.git" ]; then
-  mkdir -p "$ROOT"; git clone -q "$PIBOOT_URL" "$ROOT/pi-bootstrap"; ok "cloned pi-bootstrap (public)"
-else ok "pi-bootstrap already here"; fi
+step "Step 5/7  gitsync (clones every other repo, unlocks git-crypt)"
+[ "$REPO" = "$ROOT/bootstrap" ] || warn "this repo is at $REPO, not $ROOT/bootstrap: gitsync links to $ROOT/bootstrap"
 # --install sets up the 2-minute timer + /gitsync and does a first pass that clones docker, gowild-checking,
 # uki, claude-home, … and git-crypt-unlocks them (via the GPG key above), and links ~/claude/CLAUDE.md.
-bash "$ROOT/pi-bootstrap/gitsync.sh" --install
+bash "$REPO/gitsync.sh" --install
 ok "gitsync installed; repos cloned/unlocked"
 
 # =========================================================================================

@@ -1,4 +1,4 @@
-# Project: laptop-bootstrap
+# Project: bootstrap/laptop (the laptop half of the bootstrap repo; was the repo laptop-bootstrap)
 
 ## What this is
 Laptop-side setup so raj-laptop (Acer Predator PH315-51) can be woken from full shutdown or hibernate
@@ -9,7 +9,7 @@ the automatic "on when away from home" switching (`src/home-vpn` + `src/home-vpn
 off on 2026-12-16, since the homeserver no longer offloads work to the laptop; install.sh removes the hook.
 Ethernet and Wi-Fi are both on the home LAN (.13 / .14), so `src/sysctl-arp.conf` stops ARP flux (each card
 answers only for its own address); without it the router logs "arp spoofing detected".
-Its sign-in is renewed like the Pi's: `claude-signin.service` (pi-bootstrap's claude-signin.py), code back with the bot
+Its sign-in is renewed like the server's: `claude-signin.service` (`../claude-signin.py`, shared), code back with the bot
 command `laptop claude <code>`.
 It also runs the Pi's python-jobs slice as containers (`install.sh` step 9, `laptop-jobs.yml.in` → built from the
 docker repo): the `python-jobs` image + `flask` (:8000, `/ping` `/ip` `/notify`), so the laptop can notify over
@@ -26,10 +26,12 @@ See `README.md` for the full rebuild.
 
 ## Stack
 Bash + systemd units. No libraries. Installed on the laptop only (`hostname` = raj-laptop).
+This folder is public (the whole repo is): no secrets in it; they come from `../secrets.age` or the
+git-crypt docker repo.
 
 ## Commands
 - **Rebuild the whole laptop from fresh Ubuntu** (as the user, NOT sudo): `./bootstrap.sh` — the
-  prerequisite layer (credentials via pi-bootstrap's secrets.age, packages, Claude Code, every repo via
+  prerequisite layer (credentials via the repo's `../secrets.age`, packages, Claude Code, every repo via
   gitsync, project toolchains) then `install.sh`. See `README.md`. Idempotent.
 - Install / update the services only (on the laptop): `sudo ./install.sh` (idempotent; re-run after every change)
 - Laptop python-jobs/flask containers: `docker compose -f /usr/local/lib/laptop-bootstrap/laptop-jobs.yml ps|logs|up -d`
@@ -49,5 +51,5 @@ Bash + systemd units. No libraries. Installed on the laptop only (`hostname` = r
 
 ## Pi side
 - `ssh laptop` on the Pi: key from docker `.env` `LAPTOP_SSH_KEY_B64`, host key `LAPTOP_HOSTKEY`, written by
-  pi-bootstrap `bootstrap.sh` (same pattern as `ssh router`).
+  the root `bootstrap.sh` (same pattern as `ssh router`).
 - Magic packet: UDP broadcast to 192.168.1.255:9 for MAC 08:97:98:72:70:93.

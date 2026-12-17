@@ -21,7 +21,7 @@ REPO="prithivirajasingh5/docker"
 DOCKER_DIR="${1:-$HOME/claude/docker}"
 OUT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/secrets.age"
 GPG_KEY=36495943FBDA0DF535B6FBA2E9A09FE2F41B0BFC
-TOKEN_URL="https://github.com/settings/tokens/new?description=pi-bootstrap&scopes=repo,workflow,read:org"
+TOKEN_URL="https://github.com/settings/tokens/new?description=bootstrap&scopes=repo,workflow,read:org"
 OLD_KEY_PREFIX="opi shared (pi-bootstrap"   # deploy keys from bundles made before 2026-11-20
 
 step() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
@@ -45,7 +45,7 @@ ok "age $(age --version), $DOCKER_DIR unlocked, GPG key present"
 step "1/4  GitHub token for new Pis"
 info "Create a classic token (it works from the phone too):"
 info "  $TOKEN_URL"
-info "  Note: pi-bootstrap. Expiration: your choice (No expiration = never renew; or a year + a reminder)."
+info "  Note: bootstrap. Expiration: your choice (No expiration = never renew; or a year + a reminder)."
 info "  Scopes are preselected: repo, workflow, read:org. Generate, copy it, paste it here."
 read -r -s -p "    GitHub token (hidden): " token </dev/tty; echo
 [ -n "$token" ] || die "no token given"

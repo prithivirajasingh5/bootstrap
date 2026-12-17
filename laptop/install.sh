@@ -1,7 +1,7 @@
 #!/bin/bash
-# Install laptop-bootstrap on raj-laptop. Idempotent: safe to re-run after every change.
+# Install the laptop half of the bootstrap repo (bootstrap/laptop) on raj-laptop. Idempotent: safe to re-run after every change.
 #   1. WoL fix: unbind the card reader at shutdown / before hibernate (docs/wol.md)
-#   2. SSH server, keys only; src/authorized_keys may log in (the Pi)
+#   2. SSH server, keys only; src/authorized_keys may log in (the home server)
 #   3. claude-remote.service: Claude Remote Control at boot, no desktop login needed; Claude's
 #      default auto-compact window (1M tokens) in ~/.claude/settings.json
 #   4. claude-signin.service: renews Claude's sign-in through Telegram (link by messenger, code back
@@ -13,10 +13,12 @@
 #   8. docker-stack jobs on PATH (messenger, ren, run, ...) via ~/.zprofile, replacing the old
 #      /usr/local/bin bind mount (which broke `messenger`'s .env lookup) — the Pi's mechanism
 #   9. the laptop's python-jobs + flask containers (the Pi's python-jobs slice; laptop-jobs.yml.in)
-#  10. logs kept for diagnosis: journal on disk, 2 months / 2 GB (src/journald-keep.conf), like the Pi
-# Run: sudo ~/claude/laptop-bootstrap/install.sh      (CLAUDE_PERMISSION_MODE=... to change the mode; default auto)
+#  10. logs kept for diagnosis: journal on disk, 2 months / 2 GB (src/journald-keep.conf), like the server
+# Installed files keep the old laptop-bootstrap name (/usr/local/lib/laptop-bootstrap, *-laptop-bootstrap.conf).
+# Run: sudo ~/claude/bootstrap/laptop/install.sh      (CLAUDE_PERMISSION_MODE=... to change the mode; default auto)
 set -eu
 cd "$(dirname "$0")"
+REPO="$(cd .. && pwd)"   # the bootstrap repo: log-dedupe.py and claude-signin.py are shared with the server
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
 [ "$(hostname)" = raj-laptop ] || { echo "this is for raj-laptop only"; exit 1; }
 U=${SUDO_USER:?run with sudo from your normal user}
@@ -47,19 +49,18 @@ install -d -m 700 -o "$U" -g "$U" "$H/.ssh"
 r=$(src/set-authorized-keys src/authorized_keys "$H/.ssh/authorized_keys")
 chown "$U:$U" "$H/.ssh/authorized_keys"; chmod 600 "$H/.ssh/authorized_keys"
 ok "authorized_keys $r; sshd running as of $(systemctl show -p ActiveEnterTimestamp --value ssh)"
-echo "  host key for the Pi (tell Claude on the Pi): $(ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)"
+echo "  host key for the home server (tell Claude there): $(ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)"
 
 echo "== 3. Claude Remote Control service"
 [ -x "$H/.local/bin/claude" ] || { warn "no $H/.local/bin/claude: install Claude Code first, then re-run"; exit 1; }
-[ -f "$H/claude/pi-bootstrap/log-dedupe.py" ] || { warn "no ~/claude/pi-bootstrap (gitsync clones it); re-run later"; exit 1; }
 # Our programs live in /usr/local/lib/laptop-bootstrap, kept off PATH on purpose. (Step 8 removes the old
 # /usr/local/bin bind mount of ~/claude/docker/python-jobs/jobs and puts those jobs on PATH the Pi way.)
 LIB=/usr/local/lib/laptop-bootstrap
 install -d -m 755 "$LIB"
-install -m 755 "$H/claude/pi-bootstrap/log-dedupe.py" "$LIB/log-dedupe"
+install -m 755 "$REPO/log-dedupe.py" "$LIB/log-dedupe"
 # Clean up copies the first version put in /usr/local/bin (= the docker repo), only if unchanged.
 for f in log-dedupe:log-dedupe.py claude-signin:claude-signin.py; do
-  if cmp -s "/usr/local/bin/${f%%:*}" "$H/claude/pi-bootstrap/${f#*:}"; then
+  if cmp -s "/usr/local/bin/${f%%:*}" "$REPO/${f#*:}"; then
     rm -f "/usr/local/bin/${f%%:*}"; ok "removed stray /usr/local/bin/${f%%:*}"
   fi
 done
@@ -74,7 +75,7 @@ then
   exit 1
 fi
 # Every session compacts at 1M tokens (owner's choice, 2026-12-16; like `/autocompact 1M` for every model,
-# capped at the model's context window). Same as pi-bootstrap's claude-remote.sh: only added when absent,
+# capped at the model's context window). Same as the server's claude-remote.sh: only added when absent,
 # so a later change by hand is kept. Written as $U so the file stays theirs.
 sudo -u "$U" python3 - "$H/.claude/settings.json" <<'PY'
 import json, os, sys
@@ -111,8 +112,8 @@ echo "== 4. Sign-in renewal over Telegram (claude-signin.service)"
 [ -x "$H/claude/docker/python-jobs/jobs/messenger" ] || { warn "no ~/claude/docker (gitsync clones it); re-run later"; exit 1; }
 [ "$(head -c 9 "$H/claude/docker/.env" | tail -c 8)" != GITCRYPT ] || { warn "~/claude/docker/.env is locked: cd ~/claude/docker && git-crypt unlock"; exit 1; }
 changed=0
-cmp -s "$H/claude/pi-bootstrap/claude-signin.py" "$LIB/claude-signin" \
-  || { install -m 755 "$H/claude/pi-bootstrap/claude-signin.py" "$LIB/claude-signin"; changed=1; }
+cmp -s "$REPO/claude-signin.py" "$LIB/claude-signin" \
+  || { install -m 755 "$REPO/claude-signin.py" "$LIB/claude-signin"; changed=1; }
 new=$(sed -e "s|@USER@|$U|g" -e "s|@HOME@|$H|g" src/claude-signin.service.in)
 if [ "$(cat /etc/systemd/system/claude-signin.service 2>/dev/null)" != "$new" ]; then
   printf '%s\n' "$new" > /etc/systemd/system/claude-signin.service
@@ -258,4 +259,4 @@ fi
   && ok "journal on disk, 2 months / 2 GB ($(journalctl --disk-usage | grep -oE '[0-9.]+[KMG]' | head -1) now)" \
   || warn "journal not persistent"
 
-echo "Done. User for the Pi's ssh config: $U"
+echo "Done. User for the home server's ssh config: $U"

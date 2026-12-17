@@ -1,4 +1,7 @@
-# pi-bootstrap
+# bootstrap
+
+One repo sets up every machine: the home server and the laptop. Until 2026-12-17 it was two repos,
+`pi-bootstrap` (this one, renamed) and the private `laptop-bootstrap` (now [`laptop/`](laptop)).
 
 One command turns a freshly flashed Raspberry Pi, **or an x86 mini PC running Ubuntu Desktop**
 ([below](#mini-pc-ubuntu-desktop)), into the homelab: zsh with syntax
@@ -10,14 +13,19 @@ the private [`docker`](https://github.com/prithivirajasingh5/docker) repo — cl
 **Mini PC, Ubuntu Desktop** (the home server; has `wget`, no `curl` yet). Run in Terminal as `user`:
 
 ```bash
-bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
+bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
 ```
 
 **Raspberry Pi OS Lite**. Run as `pi` over SSH:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
 ```
+
+**raj-laptop, Ubuntu 24.04**: the same command, as your user. On hostname `raj-laptop` it hands over
+to [`laptop/bootstrap.sh`](laptop/bootstrap.sh): Wake-on-LAN, SSH, Claude Remote Control, sleep
+settings, project toolchains, the laptop's python-jobs containers ([`laptop/README.md`](laptop/README.md)).
+Shared with the server: `secrets.age`, `gitsync.sh`, `claude-signin.py`, `log-dedupe.py`.
 
 Read [Before you run it](#before-you-run-it) or [Mini PC](#mini-pc-ubuntu-desktop) first on a fresh
 machine. It is **safe to re-run**: each step checks first and
@@ -44,7 +52,7 @@ desktop for the TV that is off unless you want it.
    to log in*. (The script asks for that password once, then sets up passwordless sudo like the Pi.)
 2. Log in at the TV, open **Terminal** and run (Ubuntu Desktop has `wget` but no `curl` yet):
    ```bash
-   bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
+   bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
    ```
    (Ready to copy: [Copy this](#copy-this) above; also <https://prithivirajasingh.com/bootstrap>, served by the stack's nginx, so only while a server is up.)
 3. Answer the questions (below), then let it run.
@@ -115,9 +123,9 @@ autoconnect on, the higher priority wins. After editing `.env`, run `wifi-from-e
 ## Options
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh) --no-stack   # zsh, folders, Wi-Fi/BT on, Claude Code only
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh) --no-start   # everything but starting containers
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh) --check-secrets   # test the bundle + passphrase, change nothing
+bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --no-stack   # zsh, folders, Wi-Fi/BT on, Claude Code only
+bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --no-start   # everything but starting containers
+bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --check-secrets   # test the bundle + passphrase, change nothing
 ```
 
 Non-interactive inputs (avoid on shared machines; environment variables can be seen in `ps`):
@@ -136,7 +144,7 @@ git tag -a stable-v2 -m "stable-v2: <what changed>. Pairs with <other repo> stab
 ```
 
 To run a release's own copy of this script too (if bootstrap itself changed since), use the tag in the URL:
-`https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/stable-v1/bootstrap.sh`.
+`https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/stable-v1/bootstrap.sh`.
 
 ## Secrets bundle
 
@@ -145,7 +153,7 @@ factor 2^18). Inside is a tar with these fixed names:
 
 | File | Used as |
 |---|---|
-| `github-token` | a classic GitHub token (note *pi-bootstrap*; scopes `repo`, `workflow`, `read:org`): `gh auth login --with-token`, then `git` uses `gh` for every `https://github.com` repo. Replaces the shared deploy key older bundles had |
+| `github-token` | a classic GitHub token (note *bootstrap*, or *pi-bootstrap* if made before 2026-12-17; scopes `repo`, `workflow`, `read:org`): `gh auth login --with-token`, then `git` uses `gh` for every `https://github.com` repo. Replaces the shared deploy key older bundles had |
 | `gitcrypt.key` | the `docker` repo's git-crypt key, used once for `git-crypt unlock` and then shredded |
 | `gpg-secret.asc` | **your GPG key** (since 2026-11-20), imported with ultimate trust when the Pi doesn't have it: the Pi then unlocks every git-crypt repo, like the laptop. Bundles without it still work |
 
@@ -169,7 +177,7 @@ afterwards: deleting it costs nothing but a re-sign-in. Everything except `make-
 phone; that one needs a real terminal (laptop, or an SSH app), because only you may type the passphrase.
 
 **A. Only the token leaked** (pasted somewhere, in a screenshot, in a log):
-1. **Kill it now:** https://github.com/settings/tokens → `pi-bootstrap` → **Delete**. It stops working at
+1. **Kill it now:** https://github.com/settings/tokens → `bootstrap` (or `pi-bootstrap`, the old name) → **Delete**. It stops working at
    once. A Pi signed in with it loses GitHub access (pull/push fail); the containers keep running.
 2. **Check for damage:** https://github.com/settings/security-log (anything you didn't do?), and in your
    repos look for unknown commits, new deploy keys, webhooks or collaborators. This lists the last three
@@ -183,14 +191,14 @@ phone; that one needs a real terminal (laptop, or an SSH app), because only you 
    Recent pushes: `gh api users/prithivirajasingh5/events -q '.[] | select(.type=="PushEvent") | .created_at+" "+.repo.name'`.
 3. **New token and bundle**, in a real terminal (laptop, or an SSH app on the phone: `ssh pi@opi` first):
    ```bash
-   cd ~/claude/pi-bootstrap && git pull --ff-only
+   cd ~/claude/bootstrap && git pull --ff-only
    ./make-secrets.sh
    git add secrets.age && git commit -m "Secrets bundle: new GitHub token" && git push
    ```
    `make-secrets.sh` shows the prefilled link for the new token; let age generate the new passphrase and
    save it in Drive (it replaces the old one). Then prove it on the Pi:
    ```bash
-   ssh -t pi@opi 'cd ~/claude/pi-bootstrap && git pull -q && bash bootstrap.sh --check-secrets'
+   ssh -t pi@opi 'cd ~/claude/bootstrap && git pull -q && bash bootstrap.sh --check-secrets'
    ```
 4. **Sign the Pi back in**, from the phone: tell Claude on the Pi *"my GitHub token was deleted, sign gh
    back in and send me the code"*. It runs:
@@ -200,7 +208,7 @@ phone; that one needs a real terminal (laptop, or an SSH app), because only you 
    gh auth setup-git
    ```
    and you approve the code at https://github.com/login/device. (Or in a terminal:
-   `bash ~/claude/pi-bootstrap/bootstrap.sh`; question 1 signs in with the new bundle.)
+   `bash ~/claude/bootstrap/bootstrap.sh`; question 1 signs in with the new bundle.)
 
 **B. The passphrase leaked, or a Pi / its SSD was lost or stolen** (the disk holds the token, your GPG
 key and every unlocked `.env`; treat it all as leaked):
@@ -240,7 +248,7 @@ key and every unlocked `.env`; treat it all as leaked):
    ```bash
    gpg --quick-gen-key "Prithivi Rajasingh" future-default default never   # ed25519 + encryption subkey; prints the fingerprint
    cd ~/claude/<repo> && git-crypt add-gpg-user --trusted <NEW_FINGERPRINT> && git push   # each repo
-   gpg --export --armor <NEW_FINGERPRINT> > ~/claude/pi-bootstrap/opi-claude/gpg-public.asc
+   gpg --export --armor <NEW_FINGERPRINT> > ~/claude/bootstrap/opi-claude/gpg-public.asc
    grep -rl 36495943FBDA0DF535B6FBA2E9A09FE2F41B0BFC ~/claude ~/.claude --include='*.sh' --include='*.md'
    ```
    Put the new fingerprint into every file the last command lists, back up the new secret key in Drive
@@ -273,11 +281,11 @@ claude.ai/code), and any session you start there runs *on the Pi*.
 | Install | Anthropic's native installer → `~/.local/bin/claude` (on PATH via `zshrc`); `claude-update.timer` runs `claude update` on Sundays 04:30 and messages you when the version changed (Claude Code's own auto-update is off for this install) |
 | Sign-in | your claude.ai subscription, stored in `~/.claude/.credentials.json` (mode 600, never in this repo) |
 | Services | `claude-signin.service` (renewal, below) and `claude-remote.service`: `claude remote-control` as `pi`, started at boot, restarted 30 s after any exit |
-| GitHub | `gh` signed in as you (bundled token, or a device code approved on the phone): push to every repo, create repos, releases. `git` uses it for every https URL, `~/claude/docker` included. pi-bootstrap is cloned at `~/claude/pi-bootstrap` |
-| Your laptop setup | `/new-project` and `/git-check` ([`opi-claude/commands/`](opi-claude/commands)), the session-start sync check ([`opi-claude/hooks/sync-check.sh`](opi-claude/hooks/sync-check.sh)), [`gitsync.sh`](gitsync.sh) (a systemd user timer that every 2 minutes pulls/pushes every `~/claude` repo so the laptop and the Pi always match GitHub; problems go to Telegram once; `/gitsync` double-checks; on the laptop install it with `~/claude/pi-bootstrap/gitsync.sh --install`), and your GPG **public** key ([`opi-claude/gpg-public.asc`](opi-claude/gpg-public.asc)). The **secret** key comes from the secrets bundle (question 1/3), so the Pi unlocks all your repos like the laptop |
+| GitHub | `gh` signed in as you (bundled token, or a device code approved on the phone): push to every repo, create repos, releases. `git` uses it for every https URL, `~/claude/docker` included. bootstrap is cloned at `~/claude/bootstrap` |
+| Your laptop setup | `/new-project` and `/git-check` ([`opi-claude/commands/`](opi-claude/commands)), the session-start sync check ([`opi-claude/hooks/sync-check.sh`](opi-claude/hooks/sync-check.sh)), [`gitsync.sh`](gitsync.sh) (a systemd user timer that every 2 minutes pulls/pushes every `~/claude` repo so the laptop and the Pi always match GitHub; problems go to Telegram once; `/gitsync` double-checks; on the laptop install it with `~/claude/bootstrap/gitsync.sh --install`), and your GPG **public** key ([`opi-claude/gpg-public.asc`](opi-claude/gpg-public.asc)). The **secret** key comes from the secrets bundle (question 1/3), so the Pi unlocks all your repos like the laptop |
 | Sessions start in | `~/claude` (`CLAUDE_WORKDIR`); Claude can still `cd` anywhere and use `sudo` |
 | Cheat sheet | [`home-README`](home-README) → `~/README`: one line per task with the exact command (ssh into the router, WireGuard QR codes, shares, stack status, health report, ...). The last line bootstrap prints points to it. Re-running replaces it |
-| House rules | `~/claude/CLAUDE.md`, read by every session, is a link to the shared rules in the private `claude-home` repo (one file for the laptop and every Pi, with a *Pi only* section: **phone first**, docker first, every host install goes into pi-bootstrap, git, secrets, what to ask before doing). `gitsync --install` clones and links it; gitsync auto-commits edits so they reach every device. An older device-only file is kept as `CLAUDE.md.bak.<time>` |
+| House rules | `~/claude/CLAUDE.md`, read by every session, is a link to the shared rules in the private `claude-home` repo (one file for the laptop and every Pi, with a *Pi only* section: **phone first**, docker first, every host install goes into bootstrap, git, secrets, what to ask before doing). `gitsync --install` clones and links it; gitsync auto-commits edits so they reach every device. An older device-only file is kept as `CLAUDE.md.bak.<time>` |
 | Permission mode | `auto` (`CLAUDE_PERMISSION_MODE`): a safety check approves routine actions and asks you on the phone for risky ones. Others: `default`, `acceptEdits`, `bypassPermissions` |
 
 **Why two questions can't be automated.** Remote Control needs a real claude.ai sign-in; the

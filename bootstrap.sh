@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================================
-# pi-bootstrap — fresh Raspberry Pi OS or Ubuntu Desktop  ->  zsh + the Docker homelab
+# bootstrap — fresh Raspberry Pi OS or Ubuntu Desktop  ->  zsh + the Docker homelab (raj-laptop: laptop/)
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
-#   bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main/bootstrap.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
+#   bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
 #   (the wget form is for Ubuntu Desktop, which has no curl until this script installs it)
 #
-# Two kinds of machine, detected automatically:
+# Three kinds of machine, detected automatically:
+#   raj-laptop (by hostname)    handed over to laptop/bootstrap.sh (the laptop's own setup, see laptop/)
 #   Raspberry Pi (opi)          Raspberry Pi OS Lite 64-bit, run over SSH
 #   x86 mini PC (homeserver)    Ubuntu Desktop 26.04 LTS, run in a terminal on the TV. Extra:
 #                               openssh-server, no sleep/suspend, text mode at boot (`desktop on`
@@ -49,10 +50,23 @@
 # =============================================================================
 set -Eeuo pipefail
 
+# raj-laptop has its own setup in this repo's laptop/ folder: hand over to it. From the one-liner
+# (bash <(wget ...)) there is no clone yet; the repo is public, so clone it without signing in.
+if [ "$(hostname)" = raj-laptop ]; then
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+  [ -f "$here/laptop/bootstrap.sh" ] && exec bash "$here/laptop/bootstrap.sh" "$@"
+  dest="$HOME/claude/bootstrap"
+  if [ ! -d "$dest/.git" ]; then
+    command -v git >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq git; }
+    mkdir -p "$HOME/claude" && git clone -q https://github.com/prithivirajasingh5/bootstrap.git "$dest"
+  fi
+  exec bash "$dest/laptop/bootstrap.sh" "$@"
+fi
+
 REPO_OWNER="prithivirajasingh5"
 REPO_NAME="docker"
 REPO_URL="https://github.com/${REPO_OWNER}/${REPO_NAME}.git"   # gh supplies the credentials
-BOOTSTRAP_RAW="https://raw.githubusercontent.com/${REPO_OWNER}/pi-bootstrap/main"
+BOOTSTRAP_RAW="https://raw.githubusercontent.com/${REPO_OWNER}/bootstrap/main"
 STACK_DIR="${STACK_DIR:-$HOME/claude/docker}"
 OLD_STACK_DIR="$HOME/docker"   # where the stack lived before 2026-11-20; step 6 moves it
 # The questions run before step 6, so they look at wherever the checkout is right now.
@@ -223,7 +237,7 @@ fi
 
 # Which questions this run asks (numbered "Question n/total").
 # Desktop question: desktop machines, unless answered on an earlier run (state file below).
-DESKTOP_STATE="$HOME/.config/pi-bootstrap/desktop"
+DESKTOP_STATE="$HOME/.config/pi-bootstrap/desktop"   # old repo name kept: existing machines have answers there
 state_get() { { grep -m1 "^$1=" "$DESKTOP_STATE" 2>/dev/null || true; } | cut -d= -f2-; }
 DESKTOP_Q=0; [ "$HAS_DESKTOP" -eq 1 ] && DESKTOP_Q=1
 # Start question: only on a machine that has never run the stack (no containers of its Compose
@@ -458,12 +472,12 @@ root_disk="$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)"
 case "$root_disk" in nvme*) sm_type=nvme; sm_opts="-d nvme -a" ;; *) sm_type=sat; sm_opts="-d sat -a -o on -S on -n standby,q" ;; esac
 if [ -n "$root_disk" ] && sudo smartctl -d "$sm_type" -i "/dev/$root_disk" >/dev/null 2>&1; then
   st_script="#!/bin/sh
-# smartd-telegram (installed by pi-bootstrap): smartd runs this as root when a disk reports a problem.
+# smartd-telegram (installed by bootstrap): smartd runs this as root when a disk reports a problem.
 text=\"⚠️ \$(hostname) disk problem (\${SMARTD_FAILTYPE:-smartd}) on \${SMARTD_DEVICE:-?}:
 \${SMARTD_MESSAGE:-no details}
 Check: sudo smartctl -d $sm_type -a \${SMARTD_DEVICE:-/dev/$root_disk}\"
 MESSENGER_ENV_FILE=\"$STACK_DIR/.env\" \"$STACK_DIR/python-jobs/jobs/messenger\" --text=\"\$text\" >/dev/null"
-  st_conf="# Written by pi-bootstrap (bootstrap.sh): the boot disk, alerts to Telegram.
+  st_conf="# Written by bootstrap (bootstrap.sh): the boot disk, alerts to Telegram.
 /dev/$root_disk $sm_opts -s (S/../../7/03|L/../01/./04) -W 0,60,70 -m root -M exec /usr/local/bin/smartd-telegram"
   st_changed=0
   if [ "$(cat /usr/local/bin/smartd-telegram 2>/dev/null)" != "$st_script" ]; then
@@ -543,7 +557,7 @@ if [ "$(. /etc/os-release && echo "$ID")" = ubuntu ]; then
 else
   uu_origin='"origin=Debian,codename=${distro_codename}-security,label=Debian-Security";'; uu_clear=""
 fi
-want_uu=$'// opi (pi-bootstrap): security fixes only, no Docker, no automatic reboot\n'"$uu_clear"$'#clear Unattended-Upgrade::Origins-Pattern;\nUnattended-Upgrade::Origins-Pattern {\n        '"$uu_origin"$'\n};\nUnattended-Upgrade::Package-Blacklist {\n        "docker.io";\n        "docker-cli";\n        "docker-compose";\n        "docker-compose-v2";\n        "containerd";\n        "runc";\n};\nUnattended-Upgrade::Automatic-Reboot "false";\nUnattended-Upgrade::Remove-Unused-Dependencies "true";'
+want_uu=$'// opi (bootstrap): security fixes only, no Docker, no automatic reboot\n'"$uu_clear"$'#clear Unattended-Upgrade::Origins-Pattern;\nUnattended-Upgrade::Origins-Pattern {\n        '"$uu_origin"$'\n};\nUnattended-Upgrade::Package-Blacklist {\n        "docker.io";\n        "docker-cli";\n        "docker-compose";\n        "docker-compose-v2";\n        "containerd";\n        "runc";\n};\nUnattended-Upgrade::Automatic-Reboot "false";\nUnattended-Upgrade::Remove-Unused-Dependencies "true";'
 want_auto=$'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";'
 if [ "$(cat /etc/apt/apt.conf.d/52opi-unattended-upgrades 2>/dev/null)" = "$want_uu" ] \
    && [ "$(cat /etc/apt/apt.conf.d/20auto-upgrades 2>/dev/null)" = "$want_auto" ]; then
@@ -816,7 +830,7 @@ if [ -d "$STACK_DIR/.git" ]; then
     before="$(git -C "$STACK_DIR" rev-parse HEAD)"
     git -C "$STACK_DIR" fetch -q --tags origin </dev/null
     stashed=0
-    if [ -n "$changed" ]; then git -C "$STACK_DIR" stash push -q -m "pi-bootstrap: apps' own config"; stashed=1; fi
+    if [ -n "$changed" ]; then git -C "$STACK_DIR" stash push -q -m "bootstrap: apps' own config"; stashed=1; fi
     switched=1; switch_stack || switched=0
     if [ "$stashed" -eq 1 ] && ! git -C "$STACK_DIR" stash pop -q 2>/dev/null; then
       # GitHub changed the same file: keep its version (no conflict markers for the app to choke on);
@@ -857,7 +871,7 @@ cleanup
 
 # host.env (gitignored, next to .env): values that differ per machine, read by the telegram service.
 # The bot's "cmd"/"vitals" SSH to this machine as its user: pi on the Pi, user on the mini PC.
-want_hostenv="# Written by pi-bootstrap: this machine's values (not in git)
+want_hostenv="# Written by bootstrap: this machine's values (not in git)
 TELEGRAM_HOST_SSH_TARGET=$USER@127.0.0.1"
 if [ "$(cat "$STACK_DIR/host.env" 2>/dev/null)" = "$want_hostenv" ]; then ok "host.env up to date"
 else printf '%s\n' "$want_hostenv" > "$STACK_DIR/host.env"; ok "wrote $STACK_DIR/host.env (bot SSH as $USER)"; fi
@@ -907,6 +921,7 @@ else
     nb_changed+=(known_hosts)
   fi
   # Our own block in ~/.ssh/config between markers; anything else in the file is left alone.
+  # Markers keep the repo's old name: renaming them would add a second block to existing ~/.ssh/config files.
   nb_begin="# >>> pi-bootstrap: router (netblock) >>>"; nb_end="# <<< pi-bootstrap: router (netblock) <<<"
   nb_block="$nb_begin
 Host router ${nb_target#*@}
@@ -947,7 +962,7 @@ else
     printf '%s\n' "$lp_hostkey" > "$HOME/.ssh/laptop_known_hosts"; chmod 644 "$HOME/.ssh/laptop_known_hosts"
     lp_changed+=(known_hosts)
   fi
-  lp_begin="# >>> pi-bootstrap: laptop >>>"; lp_end="# <<< pi-bootstrap: laptop <<<"
+  lp_begin="# >>> pi-bootstrap: laptop >>>"; lp_end="# <<< pi-bootstrap: laptop <<<"   # old name kept, as above
   # Same address order as the bot (docker python-jobs/jobs/laptop.py `where`): home Ethernet, home Wi-Fi
   # (cable out), else the router-VPN address (away). `Match exec` probes port 22 for 1 s; ssh keeps the
   # first HostName it reads, so the Match blocks come before `Host laptop`, whose HostName is the last resort.
@@ -1130,7 +1145,7 @@ else printf '%s\n' "$OWNER_SSH_KEY" >> "$HOME/.ssh/authorized_keys"; ok "authori
 TELEGRAM_HOST_KEY='from="127.0.0.1,::1",no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIlXzzuNTCzj41JT/73xtb7kbY6+cDZfaGNaOax8AcT3 telegram-bot@opi'
 if grep -qxF "$TELEGRAM_HOST_KEY" "$HOME/.ssh/authorized_keys"; then ok "Telegram bot's SSH key already authorized (local only)"
 else printf '%s\n' "$TELEGRAM_HOST_KEY" >> "$HOME/.ssh/authorized_keys"; ok "authorized the Telegram bot's SSH key (local only)"; fi
-keys_conf="# pi-bootstrap: SSH logins with keys only (see bootstrap.sh)
+keys_conf="# bootstrap: SSH logins with keys only (see bootstrap.sh)
 PasswordAuthentication no
 KbdInteractiveAuthentication no"
 if [ "$(sudo cat /etc/ssh/sshd_config.d/10-keys-only.conf 2>/dev/null)" = "$keys_conf" ]; then

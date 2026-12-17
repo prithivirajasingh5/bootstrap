@@ -21,14 +21,14 @@ Wait for all answers before proceeding.
 
 ## Step 2 — Check the tools (this Pi has no btrfs snapshots; git and GitHub are the safety net)
 `gh` must be signed in, and git-crypt needs the owner's GPG key (the secret key comes from
-pi-bootstrap's secrets bundle, question 1/3; the public key alone from `opi-claude/gpg-public.asc` is
+bootstrap's secrets bundle, question 1/3; the public key alone from `opi-claude/gpg-public.asc` is
 enough to create a project, but not to unlock it after a fresh clone).
 
 !gh auth status
 !gpg --list-keys 36495943FBDA0DF535B6FBA2E9A09FE2F41B0BFC
 
 If either fails, stop and tell me: `gh` sign-in is a device code you send me (phone-first rule in
-~/claude/CLAUDE.md), the key comes from re-running pi-bootstrap's claude-remote.sh.
+~/claude/CLAUDE.md), the key comes from re-running bootstrap's claude-remote.sh.
 
 ## Step 3 — Create folder structure
 !mkdir -p ~/claude/<PROJECT_NAME>/.claude/commands

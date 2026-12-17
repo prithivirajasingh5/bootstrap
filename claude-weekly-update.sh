@@ -2,7 +2,7 @@
 # claude-weekly-update — update Claude Code once a week (claude-update.timer, Sunday 04:30).
 #
 # Claude Code's own auto-updater is off for this install (autoUpdates=false in ~/.claude.json), so a
-# long-running Remote Control server would otherwise stay on the version installed by pi-bootstrap.
+# long-running Remote Control server would otherwise stay on the version installed by bootstrap.
 # After an update the services are restarted so they run the new version (an open phone session
 # reconnects), and you get one Telegram message. No message when nothing changed.
 set -uo pipefail
