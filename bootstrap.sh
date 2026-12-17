@@ -127,8 +127,11 @@ fetch() {  # fetch <name> <dest>
 }
 
 # gh_token_login < token: sign gh in with a token on stdin; git then uses gh for https://github.com.
+# --insecure-storage everywhere: on a machine with a desktop, gh would otherwise put the token in the GNOME
+# keyring, which is locked whenever nobody has logged in to the desktop (text-mode boot, timers), so gh
+# and git lose GitHub access (seen on homeserver 2026-12-16). A 0600 file in ~/.config/gh works headless.
 gh_token_login() {
-  gh auth login --hostname github.com --with-token >/dev/null 2>&1 || return 1
+  gh auth login --hostname github.com --insecure-storage --with-token >/dev/null 2>&1 || return 1
   gh config set -h github.com git_protocol https
   gh auth status >/dev/null 2>&1
 }
@@ -288,7 +291,7 @@ else
   fi
   if [ "$need_github" -eq 1 ]; then
     info "Open https://github.com/login/device on your phone and enter the code shown below."
-    gh auth login --hostname github.com --git-protocol https --web --scopes workflow </dev/tty >/dev/tty 2>&1
+    gh auth login --hostname github.com --insecure-storage --git-protocol https --web --scopes workflow </dev/tty >/dev/tty 2>&1
     gh auth status >/dev/null 2>&1 || die "gh is not signed in to GitHub; re-run to try again"
     ok "gh signed in as $(gh api user --jq .login)"
   fi

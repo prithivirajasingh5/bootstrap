@@ -104,7 +104,7 @@ if gh auth status >/dev/null 2>&1; then
   ok "gh signed in as $(gh api user --jq .login 2>/dev/null)"
 else
   info "Open https://github.com/login/device on your phone and enter the code shown below."
-  gh auth login --hostname github.com --git-protocol https --web --scopes workflow </dev/tty >/dev/tty 2>&1
+  gh auth login --hostname github.com --insecure-storage --git-protocol https --web --scopes workflow </dev/tty >/dev/tty 2>&1
   gh auth status >/dev/null 2>&1 || die "gh is not signed in; re-run to try again"
   ok "gh signed in as $(gh api user --jq .login)"
 fi
