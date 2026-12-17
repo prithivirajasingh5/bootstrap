@@ -36,12 +36,12 @@ log()  { [ "$VERBOSE" = 1 ] || printf '%s\n' "$*"; }   # timer runs: stdout = th
 install_all() {
   local src_dir bin unit_dir cmd_dir raw
   src_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  raw="https://raw.githubusercontent.com/prithivirajasingh5/pi-bootstrap/main"
+  raw="https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main"
   bin="$HOME/.local/bin/gitsync"; unit_dir="$HOME/.config/systemd/user"; cmd_dir="$HOME/.claude/commands"
   mkdir -p "$(dirname "$bin")" "$unit_dir" "$cmd_dir"
-  # With a pi-bootstrap clone (gitsync clones it everywhere) link to it, so every pull of pi-bootstrap
+  # With a bootstrap clone (gitsync clones it everywhere) link to it, so every pull of bootstrap
   # updates gitsync and /gitsync on this device too. Without one, install copies.
-  local clone="$ROOT/pi-bootstrap"
+  local clone="$ROOT/bootstrap"
   if [ -f "$clone/gitsync.sh" ] && [ -f "$clone/opi-claude/commands/gitsync.md" ]; then
     ln -sfn "$clone/gitsync.sh" "$bin" && ln -sfn "$clone/opi-claude/commands/gitsync.md" "$cmd_dir/gitsync.md" \
       && echo "    ✓ linked $bin and /gitsync to $clone (they update with every pull)"
@@ -111,7 +111,7 @@ mkdir -p "$STATE"
 exec 9>"$STATE/lock"
 flock -w 120 9 || { say "another gitsync is still running; try again shortly"; exit 0; }
 
-if ! timeout 10 git ls-remote https://github.com/prithivirajasingh5/pi-bootstrap.git HEAD >/dev/null 2>&1; then
+if ! timeout 10 git ls-remote https://github.com/prithivirajasingh5/bootstrap.git HEAD >/dev/null 2>&1; then
   say "GitHub is unreachable (offline?): nothing done; the timer retries every 2 minutes."
   exit 0
 fi
@@ -149,6 +149,18 @@ if command -v gh >/dev/null && owner="$(timeout 20 gh api user --jq .login 2>/de
       notify "$repo" "could not clone it from GitHub: ${err:0:300}"; say "$repo: CLONE FAILED: $err"
     fi
   done < <(timeout 30 gh repo list "$owner" --limit 500 --source --no-archived --json name --jq '.[].name' 2>/dev/null)
+fi
+
+# The repo was renamed pi-bootstrap -> bootstrap (2026-12-17). A device whose gitsync still links into the
+# old folder relinks itself once ~/claude/bootstrap is here (the clone step above brings it), and is told
+# once that the old folder is a leftover copy. Nothing is deleted.
+old_link="$(readlink "$HOME/.local/bin/gitsync" 2>/dev/null || true)"
+if [ "${old_link#"$ROOT/pi-bootstrap/"}" != "$old_link" ] && [ -f "$ROOT/bootstrap/gitsync.sh" ] \
+   && [ -f "$ROOT/bootstrap/opi-claude/commands/gitsync.md" ]; then
+  ln -sfn "$ROOT/bootstrap/gitsync.sh" "$HOME/.local/bin/gitsync"
+  ln -sfn "$ROOT/bootstrap/opi-claude/commands/gitsync.md" "$HOME/.claude/commands/gitsync.md"
+  log "relinked gitsync and /gitsync to $ROOT/bootstrap (repo renamed from pi-bootstrap)"
+  notify pi-bootstrap "the repo is now called bootstrap; gitsync relinked itself to ~/claude/bootstrap. ~/claude/pi-bootstrap (and ~/claude/laptop-bootstrap, now bootstrap/laptop) are leftover copies: delete them when convenient."
 fi
 
 dirs=()
