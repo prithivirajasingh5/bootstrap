@@ -19,6 +19,10 @@
   `~/claude/bootstrap/bootstrap.sh` handed over to `laptop/` and finished (exit 0, every service ok).
   Unrelated warnings there: gowild-checking `npm ci` permission error; Wake-on-LAN off (`Wake-on: d`,
   not maintained by the owner's choice). homeserver's `~/claude/laptop-bootstrap` deleted.
+- 2026-12-17 Machine question (numbered, default guessed, saved in `~/.config/pi-bootstrap/machine`) and
+  strict y/n answers: tested on homeserver (asked, Enter = home server; re-run with no input reused the
+  saved answer) and raj-laptop (asked, default 2 = laptop, handed over, finished); helpers tested with
+  wrong answers; MACHINE=pi on a PC and MACHINE=bogus stop before changing anything.
 
 ## Next step
 1. Ask the owner before deleting the laptop's leftovers `~/claude/pi-bootstrap` and `~/claude/laptop-bootstrap`.
