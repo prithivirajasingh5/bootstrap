@@ -6,9 +6,10 @@
 #   bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
 #   (the wget form is for Ubuntu Desktop, which has no curl until this script installs it)
 #
-# Three kinds of machine, detected automatically:
-#   raj-laptop (by hostname)    handed over to laptop/bootstrap.sh (the laptop's own setup, see laptop/)
-#   Raspberry Pi (opi)          Raspberry Pi OS Lite 64-bit, run over SSH
+# Three kinds of machine; the first question asks which (default guessed, answer saved for re-runs):
+#   1) home server / mini PC    see below
+#   2) laptop (raj-laptop)      handed over to laptop/bootstrap.sh (the laptop's own setup, see laptop/)
+#   3) Raspberry Pi (opi)          Raspberry Pi OS Lite 64-bit, run over SSH
 #   x86 mini PC (homeserver)    Ubuntu Desktop 26.04 LTS, run in a terminal on the TV. Extra:
 #                               openssh-server, no sleep/suspend, text mode at boot (`desktop on`
 #                               starts GNOME), optional remote desktop (RDP) for the laptop
@@ -46,22 +47,10 @@
 #   REMOTE_DESKTOP     yes/no — desktop machines: allow remote desktop (RDP) from the laptop
 #   RESTORE_DATA       yes/no — restore the stack's data from pCloud (asked on a machine that has
 #                      never run the stack; RESTORE_DATA=yes forces it elsewhere, stack stopped)
+#   MACHINE            homeserver/laptop/pi — answer the machine question (else the saved answer)
 #   RUN_TESTS          no — skip running the stack's tests after it starts (default: run them)
 # =============================================================================
 set -Eeuo pipefail
-
-# raj-laptop has its own setup in this repo's laptop/ folder: hand over to it. From the one-liner
-# (bash <(wget ...)) there is no clone yet; the repo is public, so clone it without signing in.
-if [ "$(hostname)" = raj-laptop ]; then
-  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
-  [ -f "$here/laptop/bootstrap.sh" ] && exec bash "$here/laptop/bootstrap.sh" "$@"
-  dest="$HOME/claude/bootstrap"
-  if [ ! -d "$dest/.git" ]; then
-    command -v git >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq git; }
-    mkdir -p "$HOME/claude" && git clone -q https://github.com/prithivirajasingh5/bootstrap.git "$dest"
-  fi
-  exec bash "$dest/laptop/bootstrap.sh" "$@"
-fi
 
 REPO_OWNER="prithivirajasingh5"
 REPO_NAME="docker"
@@ -125,6 +114,38 @@ trap cleanup EXIT
 ask()        { local v; read -r -p "$1" v </dev/tty; printf '%s' "$v"; }
 ask_secret() { local v; read -r -s -p "$1" v </dev/tty; echo >/dev/tty; printf '%s' "$v"; }
 is_yes()     { [[ "${1,,}" =~ ^(y|yes)$ ]]; }
+# ask_yn "question" y|n: asks until the answer is y, yes, n or no (any case); Enter = the default
+# (the capital letter in the hint). Prints yes or no.
+ask_yn() {
+  local hint v; [ "$2" = y ] && hint="[Y/n]" || hint="[y/N]"
+  while :; do
+    v="$(ask "$1 $hint ")"
+    case "${v,,}" in
+      "") [ "$2" = y ] && echo yes || echo no; return ;;
+      y|yes) echo yes; return ;;
+      n|no) echo no; return ;;
+    esac
+    printf '    \033[1;33m! please answer y or n\033[0m\n' >/dev/tty
+  done
+}
+# yn_env NAME: the yes/no answer given in environment variable NAME (empty if unset); a value that is
+# not yes/no/y/n stops the script instead of being guessed.
+yn_env() {
+  local v="${!1:-}"
+  case "${v,,}" in "") ;; y|yes) echo yes ;; n|no) echo no ;; *) die "$1=$v: use yes or no" ;; esac
+}
+# ask_choice "question" DEFAULT "option 1" "option 2" ...: a numbered list; asks until a listed number
+# is typed; Enter = DEFAULT. Prints the chosen number.
+ask_choice() {
+  local q="$1" def="$2" i v; shift 2
+  printf '    %s\n' "$q" >/dev/tty
+  for ((i = 1; i <= $#; i++)); do printf '      %s) %s%s\n' "$i" "${!i}" "$([ "$i" = "$def" ] && echo '   <- default')" >/dev/tty; done
+  while :; do
+    v="$(ask "    Number [$def]: ")"; v="${v:-$def}"
+    if [[ "$v" =~ ^[0-9]+$ ]] && [ "$v" -ge 1 ] && [ "$v" -le $# ]; then echo "$v"; return; fi
+    printf '    \033[1;33m! type a number from 1 to %s\033[0m\n' "$#" >/dev/tty
+  done
+}
 # apt that waits for the package lock (up to 10 min) instead of failing: on a freshly installed Ubuntu
 # Desktop the automatic updater holds it for a while after the first boot.
 # NEEDRESTART_SUSPEND: skip Debian's needrestart hook, which can stop at an interactive
@@ -182,6 +203,53 @@ IS_PI=0; [ -r /proc/device-tree/model ] && tr -d '\0' </proc/device-tree/model |
 HAS_DESKTOP=0; systemctl cat display-manager.service >/dev/null 2>&1 && HAS_DESKTOP=1
 info "user=$USER  host=$(hostname)  os=$(. /etc/os-release && echo "$PRETTY_NAME")  arch=$(uname -m)"
 info "machine: $([ "$IS_PI" -eq 1 ] && echo 'Raspberry Pi' || echo 'PC')$([ "$HAS_DESKTOP" -eq 1 ] && echo ', with a desktop')"
+
+# Which setup: asked (numbered) rather than guessed, because a fresh laptop may not be called raj-laptop
+# yet. The default is the guess; the answer is saved, so re-runs don't ask (MACHINE=... changes it).
+MACHINE_STATE="$HOME/.config/pi-bootstrap/machine"   # same folder as the desktop answers (old repo name)
+MACHINES=(homeserver laptop pi)
+valid_machine() { case "$1" in homeserver|laptop|pi) return 0 ;; *) return 1 ;; esac; }
+if [ "$CHECK_SECRETS" -eq 0 ]; then
+  ques "Which machine is this?"
+  machine="${MACHINE:-}"; saved="$(cat "$MACHINE_STATE" 2>/dev/null || true)"
+  if [ -n "$machine" ]; then
+    valid_machine "$machine" || die "MACHINE=$machine: use homeserver, laptop or pi"
+    ok "$machine (from MACHINE)"
+  elif valid_machine "$saved"; then
+    machine="$saved"; ok "chosen on an earlier run: $machine (to change: MACHINE=homeserver|laptop|pi before the command)"
+  else
+    guess=1
+    if [ "$IS_PI" -eq 1 ]; then guess=3
+    elif [ "$(hostname)" = raj-laptop ] || ls /sys/class/power_supply/BAT* >/dev/null 2>&1; then guess=2; fi
+    n="$(ask_choice "Pick one (the default is a guess from this machine's hardware):" "$guess" \
+      "Home server    (Ubuntu Desktop, x86 mini PC: the Docker stack)" \
+      "Laptop         (Ubuntu, raj-laptop: its own setup in laptop/)" \
+      "Raspberry Pi   (Raspberry Pi OS: the Docker stack)")"
+    machine="${MACHINES[$((n - 1))]}"
+  fi
+  # Safety check: the wrong choice would half-install the wrong setup.
+  if [ "$machine" = pi ] && [ "$IS_PI" -eq 0 ]; then die "this is not a Raspberry Pi; pick home server or laptop"; fi
+  if [ "$machine" != pi ] && [ "$IS_PI" -eq 1 ]; then die "this is a Raspberry Pi; pick Raspberry Pi"; fi
+  install -d -m 700 "$(dirname "$MACHINE_STATE")"; printf '%s\n' "$machine" > "$MACHINE_STATE"
+  ok "setting up: $machine"
+
+  # The laptop has its own setup in this repo's laptop/ folder: hand over to it. Its scripts expect the
+  # name raj-laptop. From the one-liner (bash <(wget ...)) there is no clone yet; the repo is public.
+  if [ "$machine" = laptop ]; then
+    if [ "$(hostname)" != raj-laptop ]; then
+      [ "$(ask_yn "    This machine is called $(hostname); the laptop setup needs raj-laptop. Rename it?" y)" = yes ] \
+        || die "the laptop setup only runs on a machine called raj-laptop"
+      sudo hostnamectl set-hostname raj-laptop; ok "renamed to raj-laptop"
+    fi
+    if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/laptop/bootstrap.sh" ]; then exec bash "$SCRIPT_DIR/laptop/bootstrap.sh" "$@"; fi
+    dest="$HOME/claude/bootstrap"
+    if [ ! -d "$dest/.git" ]; then
+      command -v git >/dev/null || { apt_get update -qq && apt_get install -y -qq git >/dev/null; }
+      mkdir -p "$HOME/claude" && git clone -q "https://github.com/${REPO_OWNER}/bootstrap.git" "$dest"
+    fi
+    exec bash "$dest/laptop/bootstrap.sh" "$@"
+  fi
+fi
 
 # =========================================================================================
 step "Step 1/9  Passwordless sudo"
@@ -273,8 +341,8 @@ else
   if [ "$need_github" -eq 1 ] || [ "$need_key" -eq 1 ] || [ "$need_gpg" -eq 1 ]; then
     use_bundle=0
     if [ -z "${GITHUB_TOKEN:-}${GITCRYPT_KEY_B64:-}" ]; then
-      a="$(ask "    Use your bootstrap passphrase to unlock the secrets bundle? [Y/n] (n = GitHub code on your phone + pasted key) ")"
-      [[ "${a,,}" =~ ^(n|no)$ ]] || use_bundle=1
+      info "(no = a GitHub code on your phone + the pasted git-crypt key instead)"
+      [ "$(ask_yn "    Use your bootstrap passphrase to unlock the secrets bundle?" y)" = yes ] && use_bundle=1
     fi
     if [ "$use_bundle" -eq 1 ] && open_bundle; then
       if [ "$need_github" -eq 1 ] && [ -s "$BUNDLE_DIR/github-token" ]; then
@@ -356,7 +424,7 @@ else
   else
     for i in "${!REF_NAMES[@]}"; do info "  $((i + 1))) ${REF_DESC[$i]}$([ "$i" -eq 0 ] && echo '   <- default')"; done
     while :; do
-      a="$(ask "    Which version? [1] (number or name) ")"
+      a="$(ask "    Number [1] (or a version name): ")"
       if [ -z "$a" ]; then STACK_REF=main; break
       elif [[ "$a" =~ ^[0-9]+$ ]] && [ "$a" -ge 1 ] && [ "$a" -le "${#REF_NAMES[@]}" ]; then STACK_REF="${REF_NAMES[$((a - 1))]}"; break
       elif printf '%s\n' "${REF_NAMES[@]}" | grep -qxF -- "$a"; then STACK_REF="$a"; break
@@ -375,8 +443,7 @@ ques "Question $((++QN))/$Q_TOTAL  Claude Code Remote Control (use this machine 
 if systemctl is-enabled --quiet claude-remote.service 2>/dev/null; then
   a=yes; ok "already set up; re-checking it (asks for a sign-in only if the old one expired)"
 else
-  a="${CLAUDE_REMOTE:-}"; [ -n "$a" ] || a="$(ask "    Set up Claude Code with Remote Control? [Y/n] ")"
-  [ -n "$a" ] || a=yes
+  a="$(yn_env CLAUDE_REMOTE)"; [ -n "$a" ] || a="$(ask_yn "    Set up Claude Code with Remote Control?" y)"
 fi
 if is_yes "$a"; then
   rc_script="$(mktemp)"; fetch claude-remote.sh "$rc_script"
@@ -401,13 +468,11 @@ if [ "$DESKTOP_Q" -eq 1 ]; then
   else
     if [ -z "${DESKTOP_AT_BOOT:-}" ]; then
       info "Off, the desktop uses no RAM or CPU; 'desktop on' starts it in seconds when you need it."
-      a="$(ask "    Start the desktop at every boot? [y/N] ")"
-      DESKTOP_AT_BOOT=no; is_yes "$a" && DESKTOP_AT_BOOT=yes
+      DESKTOP_AT_BOOT="$(ask_yn "    Start the desktop at every boot?" n)"
     fi
     if [ -z "${REMOTE_DESKTOP:-}" ]; then
       info "Remote desktop: the laptop shows this machine's desktop in a window (Remmina -> RDP)."
-      a="$(ask "    Allow remote desktop from your laptop? [Y/n] ")"
-      REMOTE_DESKTOP=yes; [[ "${a,,}" =~ ^(n|no)$ ]] && REMOTE_DESKTOP=no
+      REMOTE_DESKTOP="$(ask_yn "    Allow remote desktop from your laptop?" y)"
     fi
   fi
   is_yes "$DESKTOP_AT_BOOT" && DESKTOP_AT_BOOT=yes || DESKTOP_AT_BOOT=no
@@ -431,8 +496,8 @@ if [ "$RESTORE_Q" -eq 1 ]; then
   info "The stack's runtime data (Home Assistant, qBittorrent, certificates, bot state, CrowdSec) from"
   info "the newest daily backup (restic, encrypted; host/stack-backup.sh on the machine running it)."
   info "Moving from the Pi: run its backup first (host/stack-backup.sh) so this gets the latest."
-  a="${RESTORE_DATA:-}"; [ -n "$a" ] || a="$(ask "    Restore data from pCloud? [Y/n] ")"
-  if [[ "${a,,}" =~ ^(n|no)$ ]]; then ok "no restore"; else DO_RESTORE=1; ok "will restore after unlocking the stack"; fi
+  a="$(yn_env RESTORE_DATA)"; [ -n "$a" ] || a="$(ask_yn "    Restore data from pCloud?" y)"
+  if [ "$a" = no ]; then ok "no restore"; else DO_RESTORE=1; ok "will restore after unlocking the stack"; fi
 fi
 
 if [ "$START_Q" -eq 1 ]; then
@@ -441,7 +506,7 @@ if [ "$START_Q" -eq 1 ]; then
   info "(for a move from the Pi: stop the Pi's stack first). Two copies would fight: two Telegram bots"
   info "on one token, two DDNS jobs, printmail printing every mail twice."
   info "No = everything is installed and ready; re-run this command later to start it."
-  a="${START_STACK:-}"; [ -n "$a" ] || a="$(ask "    Start the stack now? [y/N] ")"
+  a="$(yn_env START_STACK)"; [ -n "$a" ] || a="$(ask_yn "    Start the stack now?" n)"
   if is_yes "$a"; then ok "will start the stack"
   else DO_START=0; STACK_SERVICES=0; ok "will not start the stack (nor its boot-time and watchdog services)"; fi
 fi

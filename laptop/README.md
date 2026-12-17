@@ -14,7 +14,8 @@ bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/
 ~/claude/bootstrap/laptop/bootstrap.sh
 ```
 
-The root `bootstrap.sh` sees hostname `raj-laptop`, clones this public repo to `~/claude/bootstrap` if
+The root `bootstrap.sh` asks which machine this is; answer `2` (Laptop; the default when it finds a
+battery or the name `raj-laptop`). It offers to rename the machine to `raj-laptop` if needed, clones this public repo to `~/claude/bootstrap` if
 needed and runs `laptop/bootstrap.sh`, which does the prerequisite layer, then calls `install.sh`:
 
 1. Passwordless sudo

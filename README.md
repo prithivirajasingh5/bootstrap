@@ -22,8 +22,9 @@ bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/
 bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
 ```
 
-**raj-laptop, Ubuntu 24.04**: the same command, as your user. On hostname `raj-laptop` it hands over
-to [`laptop/bootstrap.sh`](laptop/bootstrap.sh): Wake-on-LAN, SSH, Claude Remote Control, sleep
+**raj-laptop, Ubuntu 24.04**: the same command, as your user. Answer **2) Laptop** to the first
+question and it hands over to [`laptop/bootstrap.sh`](laptop/bootstrap.sh) (offering to rename the
+machine to `raj-laptop` first if needed): Wake-on-LAN, SSH, Claude Remote Control, sleep
 settings, project toolchains, the laptop's python-jobs containers ([`laptop/README.md`](laptop/README.md)).
 Shared with the server: `secrets.age`, `gitsync.sh`, `claude-signin.py`, `log-dedupe.py`.
 
@@ -74,10 +75,14 @@ Moving from the Pi (data, IP address, the switch-over itself) is a separate chec
 
 ## What it asks (all up front)
 
-After the one-time sudo password, it asks **three to five questions** (numbered *Question n/total*) and then runs unattended:
+It first asks **which machine this is**, then (after the one-time sudo password) **three to five
+questions** (numbered *Question n/total*), and then runs unattended. Choices are numbered: type the
+number. Yes/no answers take `y`, `yes`, `n` or `no` in any case; Enter picks the capital letter
+(`[Y/n]` = yes); anything else is asked again.
 
 | Prompt | When | What to give it |
 |---|---|---|
+| **Which machine is this?** | first run (the answer is saved in `~/.config/pi-bootstrap/machine`; `MACHINE=homeserver\|laptop\|pi` changes it) | `1` home server, `2` laptop, `3` Raspberry Pi; Enter takes the default, guessed from the hardware. A Pi choice on a PC (or the reverse) stops with a message |
 | **sudo password** | only if `pi` can't sudo without one | the `pi` password set in Imager (asked once; then passwordless sudo is set up) |
 | **Question 1/3 — bootstrap passphrase** | only if `gh` isn't signed in to GitHub, `~/claude/docker` needs unlocking, or your GPG key is missing | Answer Enter (yes), then type the passphrase when `age` asks. It decrypts [`secrets.age`](#secrets-bundle): `gh` signs in with the bundled **GitHub token** (no code to approve), and it supplies the git-crypt key and your GPG key |
 | *(fallback)* GitHub code | if you answer `n` above, the bundle can't be opened, or it has no token (made before 2026-11-20) | `gh` shows a code: open https://github.com/login/device on your phone, enter it, approve |
