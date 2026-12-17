@@ -15,13 +15,13 @@
   homeserver: `bootstrap.sh` re-run twice (exit 0, 19 containers healthy, 399 tests pass).
 
 ## In progress
-- Laptop side not yet exercised (laptop off). When it is on, gitsync there clones `~/claude/bootstrap`,
-  relinks itself and sends one Telegram notice about the leftover folders.
+- Nothing half-done. raj-laptop tested 2026-12-17: gitsync cloned `~/claude/bootstrap` and relinked itself;
+  `~/claude/bootstrap/bootstrap.sh` handed over to `laptop/` and finished (exit 0, every service ok).
+  Unrelated warnings there: gowild-checking `npm ci` permission error; Wake-on-LAN off (`Wake-on: d`,
+  not maintained by the owner's choice). homeserver's `~/claude/laptop-bootstrap` deleted.
 
 ## Next step
-1. On raj-laptop (owner at the keyboard): `~/claude/bootstrap/laptop/bootstrap.sh` to prove it runs
-   from the merged repo, then delete the leftovers `~/claude/pi-bootstrap` and `~/claude/laptop-bootstrap`
-   (on homeserver too: `~/claude/laptop-bootstrap`). Ask the owner before deleting.
+1. Ask the owner before deleting the laptop's leftovers `~/claude/pi-bootstrap` and `~/claude/laptop-bootstrap`.
 2. Stage 2 (optional): one Claude Remote Control setup for both machines (laptop/install.sh steps 3-4
    still have their own unit templates in `laptop/src/*.service.in`, separate from `claude-remote.sh`).
 3. Owner: change each WireGuard device's Endpoint from `opi.` to `hs.prithivirajasingh.com:51820`
