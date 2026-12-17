@@ -518,6 +518,19 @@ else
   ok "system log now kept on disk (/var/log/journal, max 500 MB / 2 months)"
 fi
 
+# Zigbee coordinator dongle -> /dev/zigbee, whichever one is plugged in (added 2026-12-17). Home
+# Assistant's ZHA uses /hostdev/zigbee (host /dev mounted in, docker repo), so a replacement dongle
+# (other serial number = other /dev/serial/by-id name) needs no config change. Matches the USB
+# product name of the common coordinators: SONOFF dongles, SkyConnect / Connect ZBT, SLZB, ConBee.
+want_zigbee='SUBSYSTEM=="tty", ATTRS{product}=="*Dongle*|*[Zz]igbee*|*SkyConnect*|*ZBT*|*SLZB*|*ConBee*", SYMLINK+="zigbee"'
+if [ "$(cat /etc/udev/rules.d/99-zigbee.rules 2>/dev/null)" = "$want_zigbee" ]; then
+  ok "Zigbee dongle rule already set (/dev/zigbee)"
+else
+  printf '%s\n' "$want_zigbee" | sudo tee /etc/udev/rules.d/99-zigbee.rules >/dev/null
+  sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=tty
+  ok "Zigbee dongle now appears as /dev/zigbee"
+fi
+
 # Automatic security updates (daily, security archive only; added 2026-11-22). Never reboots by
 # itself (a kernel fix waits for a manual reboot), and never touches Docker: docker.io ships through
 # the security archive, and upgrading it restarts every container (nginx, WireGuard, SMB) at a random time.
