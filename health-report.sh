@@ -88,17 +88,24 @@ collect() {
 
   sec "Disks"
   df -h -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs 2>/dev/null
-  # Disks of 1 GB or more: a UFS chip (the Beelink's storage) also shows its two 4 MB boot areas as disks.
+  # Disks of 1 GB or more: a UFS chip (the Beelink's built-in flash) also shows its two 4 MB boot areas
+  # as disks. Each is labelled with its role, so the reviewer knows which disk the system runs on
+  # (the Beelink: the NVMe; its soldered UFS is unmounted but still checked, it can't be replaced).
+  sys_disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
   for d in $(lsblk -bdno NAME,TYPE,SIZE | awk '$2=="disk" && $3 >= 1e9 && $1 !~ /^(zram|loop)/ {print $1}'); do
+    if [ "$d" = "$sys_disk" ]; then role="system disk, holds /"
+    elif lsblk -no MOUNTPOINTS "/dev/$d" 2>/dev/null | grep -q .; then role="mounted: $(lsblk -no MOUNTPOINTS "/dev/$d" | grep . | paste -sd ' ')"
+    else role="not mounted, not in use"; fi
     if u=$(ufs_health_dir "$d"); then
-      echo "UFS health /dev/$d (no SMART on UFS; the chip's own health descriptor):"
+      echo "UFS health /dev/$d ($role; no SMART on UFS, the chip's own health descriptor):"
       echo "  wear A: $(ufs_life "$(cat "$u/life_time_estimation_a")"), wear B: $(ufs_life "$(cat "$u/life_time_estimation_b")")"
       echo "  spare blocks (pre-EOL): $(ufs_eol "$(cat "$u/eol_info")")"
       continue
     fi
-    echo "SMART /dev/$d:"
+    echo "SMART /dev/$d ($role):"
+    # SATA attribute names, then NVMe fields (Critical Warning, Temperature:, Power On Hours, ...).
     { sudo -n smartctl -H -A -d sat "/dev/$d" 2>/dev/null || sudo -n smartctl -H -A "/dev/$d" 2>/dev/null; } |
-      grep -E 'overall-health|Reallocated|Pending|Uncorrect|Wear_Level|Power_On_Hours|Temperature_Celsius|CRC_Error|Percentage Used|Media and Data|Unsafe Shutdowns|Available Spare' |
+      grep -E 'overall-health|Reallocated|Pending|Uncorrect|Wear_Level|Power_On_Hours|Temperature_Celsius|CRC_Error|Percentage Used|Media and Data|Unsafe Shutdowns|Available Spare|Critical Warning|^Temperature:|Power On Hours|Error Information Log' |
       sed 's/^/  /' || echo "  (no SMART data)"
   done
   echo "disk / filesystem errors (kernel):"
@@ -173,10 +180,11 @@ prev="$(ls -1t "$OUT_DIR"/*.txt | grep -vxF "$REPORT" | head -1)"
 if grep -qi 'raspberry pi' /proc/device-tree/model 2>/dev/null; then
   machine="a $(tr -d '\0' </proc/device-tree/model) ($(free -g | awk '/^Mem/ {print $2 + 1}') GB RAM, SSD over USB)"
 else
-  # The system disk's kind: the Beelink EQi has UFS flash (no SMART; see ufs_health_dir), others NVMe.
+  # The system disk's kind (the disk holding /): the Beelink EQi runs on an NVMe SSD (SMART); its
+  # built-in UFS flash (no SMART; see ufs_health_dir) is unmounted. The Disks section labels each disk's role.
   root_disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
   if ufs_health_dir "$root_disk" >/dev/null; then storage="UFS flash storage (health from its UFS descriptor, no SMART)"
-  elif [[ "$root_disk" == nvme* ]]; then storage="NVMe SSD"
+  elif [[ "$root_disk" == nvme* ]]; then storage="NVMe SSD (SMART; the Disks section labels each disk's role)"
   else storage="SSD"; fi
   machine="an x86 mini PC:$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1), $(free -g | awk '/^Mem/ {print $2 + 1}') GB RAM, $storage (no vcgencmd; CPU temperature is the x86_pkg_temp zone)"
 fi
