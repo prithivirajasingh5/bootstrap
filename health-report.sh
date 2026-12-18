@@ -81,6 +81,16 @@ collect() {
     t="$(vcgencmd get_throttled | cut -d= -f2)"; echo "get_throttled=$t: $(throttle_text "$t")"
     vcgencmd measure_temp
   fi
+  # CPU package power (Intel RAPL, x86 only; the counter is root-only): a 10 s sample, early, before the
+  # heavy log scans below. Only the chip: psys (whole platform) reads ~0 on the Beelink, so the whole
+  # box (NVMe, network, power brick) draws a few watts more. Same source as the bot's vitals.
+  r=/sys/class/powercap/intel-rapl:0
+  if [ -e "$r/energy_uj" ] && a=$(sudo -n cat "$r/energy_uj" 2>/dev/null); then
+    t0=$(date +%s%N); sleep 10; b=$(sudo -n cat "$r/energy_uj"); t1=$(date +%s%N)
+    top_uj=$(sudo -n cat "$r/max_energy_range_uj")
+    awk -v d=$(( (b - a + top_uj) % top_uj )) -v us=$(( (t1 - t0) / 1000 )) -v l="$(cut -d' ' -f1 /proc/loadavg)" \
+      'BEGIN { printf "CPU package power: %.1f W (Intel RAPL, 10 s average, load %s; only the chip, the whole box draws more)\n", d / us, l }'
+  fi
   for z in /sys/class/thermal/thermal_zone*/temp; do
     [ -r "$z" ] && echo "$(cat "$(dirname "$z")/type"): $(( $(cat "$z") / 1000 )) °C"
   done
