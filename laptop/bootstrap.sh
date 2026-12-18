@@ -24,7 +24,6 @@ set -Eeuo pipefail
 cd "$(dirname "$0")"
 REPO="$(cd .. && pwd)"   # the bootstrap repo (this script is in its laptop/ folder)
 
-CLAUDE_INSTALL="https://claude.ai/install.sh"
 GPG_KEY=36495943FBDA0DF535B6FBA2E9A09FE2F41B0BFC   # your GPG key: unlocks every git-crypt repo
 GIT_NAME="Prithivirajasingh K"
 GIT_EMAIL="prithivirajasingh5@gmail.com"
@@ -136,9 +135,11 @@ git config --global user.email >/dev/null 2>&1 || git config --global user.email
 ok "git configured for $(git config --global user.email)"
 
 # =========================================================================================
-step "Step 4/7  Claude Code"
-if [ -x "$HOME/.local/bin/claude" ] || command -v claude >/dev/null; then ok "Claude Code already installed ($(claude --version 2>/dev/null | head -1))"
-else curl -fsSL "$CLAUDE_INSTALL" | bash >/dev/null; ok "installed Claude Code → ~/.local/bin/claude"; fi
+step "Step 4/7  Claude Code + Remote Control (../claude-remote.sh, the same script as the server's)"
+# Installs Claude Code, signs it in, claude-remote.service, claude-signin.service (codes come back with the
+# bot command "laptop claude"), the Sunday update timer, gitsync. The laptop keeps its own /new-project
+# and /git-check (its /new-project takes a btrfs snapshot of @claude first).
+CLAUDE_SIGNIN_REPLY="laptop claude" CLAUDE_INSTALL_COMMANDS=no PI_BOOTSTRAP_DIR="$REPO" bash "$REPO/claude-remote.sh"
 
 # =========================================================================================
 step "Step 5/7  gitsync (clones every other repo, unlocks git-crypt)"

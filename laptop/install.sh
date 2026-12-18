@@ -2,10 +2,8 @@
 # Install the laptop half of the bootstrap repo (bootstrap/laptop) on raj-laptop. Idempotent: safe to re-run after every change.
 #   1. WoL fix: unbind the card reader at shutdown / before hibernate (docs/wol.md)
 #   2. SSH server, keys only; src/authorized_keys may log in (the home server)
-#   3. claude-remote.service: Claude Remote Control at boot, no desktop login needed; Claude's
-#      default auto-compact window (1M tokens) in ~/.claude/settings.json
-#   4. claude-signin.service: renews Claude's sign-in through Telegram (link by messenger, code back
-#      with the bot command "laptop claude <code>")
+#   3-4. Claude Remote Control + sign-in renewal: only checked here; ../claude-remote.sh sets them up
+#      (laptop/bootstrap.sh runs it, the same script as the server's)
 #   5. home-vpn: the router's WireGuard (10.98.98.3) as a NetworkManager profile, connected only by hand
 #      (`nmcli connection up home-vpn`). The automatic switching (on away from home) is off since 2026-12-16
 #   6. no ARP flux: each network card answers ARP only for its own address (src/sysctl-arp.conf)
@@ -15,15 +13,15 @@
 #   9. the laptop's python-jobs + flask containers (the Pi's python-jobs slice; laptop-jobs.yml.in)
 #  10. logs kept for diagnosis: journal on disk, 2 months / 2 GB (src/journald-keep.conf), like the server
 # Installed files keep the old laptop-bootstrap name (/usr/local/lib/laptop-bootstrap, *-laptop-bootstrap.conf).
-# Run: sudo ~/claude/bootstrap/laptop/install.sh      (CLAUDE_PERMISSION_MODE=... to change the mode; default auto)
+# Run: sudo ~/claude/bootstrap/laptop/install.sh
 set -eu
 cd "$(dirname "$0")"
-REPO="$(cd .. && pwd)"   # the bootstrap repo: log-dedupe.py and claude-signin.py are shared with the server
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
 [ "$(hostname)" = raj-laptop ] || { echo "this is for raj-laptop only"; exit 1; }
 U=${SUDO_USER:?run with sudo from your normal user}
 H=$(getent passwd "$U" | cut -d: -f6)
-MODE=${CLAUDE_PERMISSION_MODE:-auto}
+LIB=/usr/local/lib/laptop-bootstrap   # the laptop's own helpers (home-vpn, laptop-jobs.yml), off PATH on purpose
+install -d -m 755 "$LIB"
 ok() { echo "  ok: $*"; }; warn() { echo "  WARNING: $*"; }
 
 echo "== 1. Wake-on-LAN fix"
@@ -51,79 +49,22 @@ chown "$U:$U" "$H/.ssh/authorized_keys"; chmod 600 "$H/.ssh/authorized_keys"
 ok "authorized_keys $r; sshd running as of $(systemctl show -p ActiveEnterTimestamp --value ssh)"
 echo "  host key for the home server (tell Claude there): $(ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub)"
 
-echo "== 3. Claude Remote Control service"
-[ -x "$H/.local/bin/claude" ] || { warn "no $H/.local/bin/claude: install Claude Code first, then re-run"; exit 1; }
-# Our programs live in /usr/local/lib/laptop-bootstrap, kept off PATH on purpose. (Step 8 removes the old
-# /usr/local/bin bind mount of ~/claude/docker/python-jobs/jobs and puts those jobs on PATH the Pi way.)
-LIB=/usr/local/lib/laptop-bootstrap
-install -d -m 755 "$LIB"
-install -m 755 "$REPO/log-dedupe.py" "$LIB/log-dedupe"
-# Clean up copies the first version put in /usr/local/bin (= the docker repo), only if unchanged.
-for f in log-dedupe:log-dedupe.py claude-signin:claude-signin.py; do
-  if cmp -s "/usr/local/bin/${f%%:*}" "$REPO/${f#*:}"; then
-    rm -f "/usr/local/bin/${f%%:*}"; ok "removed stray /usr/local/bin/${f%%:*}"
+echo "== 3-4. Claude Remote Control + sign-in renewal (set up by ../claude-remote.sh, not here)"
+# laptop/bootstrap.sh runs the server's claude-remote.sh (claude-remote.service, claude-signin.service with
+# CLAUDE_SIGNIN_REPLY="laptop claude", claude-update.timer). This step only checks them and removes the
+# copies the old laptop-only units used, once nothing points at them any more.
+for f in log-dedupe claude-signin; do
+  if [ -e "$LIB/$f" ] && ! grep -qs "$LIB/$f" /etc/systemd/system/claude-remote.service /etc/systemd/system/claude-signin.service; then
+    rm -f "$LIB/$f"; ok "removed the old $LIB/$f (claude-remote.sh installs /usr/local/bin/$f)"
   fi
 done
-if ! sudo -u "$U" python3 - "$H/claude" <<'PY'
-import json, os, sys
-d = json.load(open(os.path.expanduser("~/.claude.json")))
-sys.exit(0 if d.get("projects", {}).get(sys.argv[1], {}).get("hasTrustDialogAccepted") else 1)
-PY
-then
-  warn "~/claude is not trusted yet. As $U run:  cd ~/claude && claude remote-control"
-  warn "answer y, wait until it says it is waiting for connections, Ctrl-C, then re-run this script"
-  exit 1
+for u in claude-remote claude-signin; do
+  systemctl is-active --quiet "$u.service" && ok "$u running" \
+    || warn "$u not running: as $U run  ~/claude/bootstrap/claude-remote.sh  (laptop/bootstrap.sh does)"
+done
+if grep -qs "$LIB/" /etc/systemd/system/claude-remote.service /etc/systemd/system/claude-signin.service; then
+  warn "the old laptop-only Claude units are still installed: run laptop/bootstrap.sh (it runs claude-remote.sh)"
 fi
-# Every session compacts at 1M tokens (owner's choice, 2026-12-16; like `/autocompact 1M` for every model,
-# capped at the model's context window). Same as the server's claude-remote.sh: only added when absent,
-# so a later change by hand is kept. Written as $U so the file stays theirs.
-sudo -u "$U" python3 - "$H/.claude/settings.json" <<'PY'
-import json, os, sys
-path = sys.argv[1]
-try: d = json.load(open(path))
-except (OSError, ValueError): d = {}
-if "autoCompactWindow" in d:
-    print("  ok: auto-compact window already set (%s tokens)" % d["autoCompactWindow"])
-else:
-    d["autoCompactWindow"] = 1000000
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
-        json.dump(d, f, indent=2); f.write("\n")
-    print("  ok: auto-compact window for every session: 1M tokens")
-PY
-new=$(sed -e "s|@USER@|$U|g" -e "s|@HOME@|$H|g" -e "s|@MODE@|$MODE|g" src/claude-remote.service.in)
-if [ "$(cat /etc/systemd/system/claude-remote.service 2>/dev/null)" != "$new" ]; then
-  printf '%s\n' "$new" > /etc/systemd/system/claude-remote.service
-  systemctl daemon-reload; systemctl enable claude-remote.service >/dev/null 2>&1
-  systemctl restart claude-remote.service
-fi
-systemctl is-active --quiet claude-remote.service || systemctl start claude-remote.service
-sleep 8
-if systemctl is-active --quiet claude-remote.service; then
-  ok "claude-remote running (permission mode $MODE); raj-laptop should show in the Claude app"
-else
-  journalctl -u claude-remote -n 20 --no-pager -o cat; warn "claude-remote is not running (log above)"
-  # First run only: Claude Code asks "Enable Remote Control? (y/n)" and accepts the answer only from a person.
-  warn "if it ends with 'Enable Remote Control? (y/n)': as $U run  cd ~/claude && claude remote-control"
-  warn "answer y, wait for 'waiting for connections', Ctrl-C, then re-run this script"; exit 1
-fi
-
-echo "== 4. Sign-in renewal over Telegram (claude-signin.service)"
-[ -x "$H/claude/docker/python-jobs/jobs/messenger" ] || { warn "no ~/claude/docker (gitsync clones it); re-run later"; exit 1; }
-[ "$(head -c 9 "$H/claude/docker/.env" | tail -c 8)" != GITCRYPT ] || { warn "~/claude/docker/.env is locked: cd ~/claude/docker && git-crypt unlock"; exit 1; }
-changed=0
-cmp -s "$REPO/claude-signin.py" "$LIB/claude-signin" \
-  || { install -m 755 "$REPO/claude-signin.py" "$LIB/claude-signin"; changed=1; }
-new=$(sed -e "s|@USER@|$U|g" -e "s|@HOME@|$H|g" src/claude-signin.service.in)
-if [ "$(cat /etc/systemd/system/claude-signin.service 2>/dev/null)" != "$new" ]; then
-  printf '%s\n' "$new" > /etc/systemd/system/claude-signin.service
-  systemctl daemon-reload; systemctl enable claude-signin.service >/dev/null 2>&1; changed=1
-fi
-[ $changed = 1 ] && systemctl restart claude-signin.service
-systemctl is-active --quiet claude-signin.service || systemctl start claude-signin.service
-sleep 3
-if curl -fsS --max-time 60 http://127.0.0.1:8765/status; then echo; ok "claude-signin answering"
-else warn "claude-signin not answering"; journalctl -u claude-signin -n 15 --no-pager -o cat; exit 1; fi
 echo "== 5. Home VPN profile (the router's WireGuard; manual only, no automatic switching)"
 # The peer config lives (git-crypt encrypted) in the docker repo, next to the router's WireGuard notes.
 CONF=$H/claude/docker/router/wireguard/peer_laptop/peer_laptop.conf

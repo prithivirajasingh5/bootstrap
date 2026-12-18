@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
-# claude-remote.sh — Claude Code on this Pi, reachable from the Claude mobile app (Remote Control)
+# claude-remote.sh — Claude Code on this machine (home server, Pi or laptop), reachable from the Claude app
+# (Remote Control). bootstrap.sh runs it on the server, laptop/bootstrap.sh on raj-laptop.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/claude-remote.sh)
 #
@@ -28,6 +29,9 @@
 #   CLAUDE_WORKDIR          folder new sessions start in (default ~/claude)
 #   CLAUDE_PERMISSION_MODE  default | acceptEdits | auto | bypassPermissions (default: auto)
 #   CLAUDE_RC_NAME          name prefix shown in the app (default: hostname)
+#   CLAUDE_SIGNIN_REPLY     the bot command for sign-in codes, if not "claude" (the laptop: "laptop claude")
+#   CLAUDE_INSTALL_COMMANDS no = keep this machine's own /new-project and /git-check (the laptop's take
+#                           a btrfs snapshot first); default yes
 # =============================================================================
 set -Eeuo pipefail
 
@@ -120,9 +124,13 @@ fi
 step "4/7  Workspace and first-run questions"
 mkdir -p "$WORKDIR"; ok "workspace $WORKDIR"
 # The laptop's Claude setup, ported: /new-project and /git-check, and the session-start sync check.
-for c in git-check new-project; do
-  put "opi-claude/commands/$c.md" "$WORKDIR/.claude/commands/$c.md" 0644 && ok "installed /$c"
-done
+if [ "${CLAUDE_INSTALL_COMMANDS:-yes}" = no ]; then
+  ok "keeping this machine's own /new-project and /git-check (CLAUDE_INSTALL_COMMANDS=no)"
+else
+  for c in git-check new-project; do
+    put "opi-claude/commands/$c.md" "$WORKDIR/.claude/commands/$c.md" 0644 && ok "installed /$c"
+  done
+fi
 put opi-claude/hooks/sync-check.sh "$HOME/.claude/hooks/sync-check.sh" 0755 && ok "installed the sync-check hook"
 # gitsync: every 2 minutes pull/push ~/claude repos so all devices match GitHub; /gitsync double-checks.
 # Its install also clones every repo (claude-home included) and links ~/claude/CLAUDE.md to the shared rules.
@@ -236,6 +244,9 @@ fi
 # =========================================================================================
 step "6/7  Sign-in renewal over Telegram ($SIGNIN_UNIT)"
 new_bin="$(mktemp)"; fetch claude-signin.py "$new_bin"
+# The reply command in its messages: "claude" unless CLAUDE_SIGNIN_REPLY says otherwise (the line is only
+# there when it is set, so the server's unit stays as it was).
+signin_env=""; [ -z "${CLAUDE_SIGNIN_REPLY:-}" ] || signin_env=$'\nEnvironment="CLAUDE_SIGNIN_REPLY='"$CLAUDE_SIGNIN_REPLY"'"'
 signin_unit="[Unit]
 Description=Renew Claude Code's sign-in via Telegram (link out by messenger, code back via the bot)
 Wants=network-online.target
@@ -244,7 +255,7 @@ After=network-online.target
 [Service]
 Type=simple
 User=$USER
-Environment=HOME=$HOME
+Environment=HOME=$HOME$signin_env
 ExecStart=/usr/bin/python3 $SIGNIN_BIN
 Restart=always
 RestartSec=30

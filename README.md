@@ -26,7 +26,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap
 question and it hands over to [`laptop/bootstrap.sh`](laptop/bootstrap.sh) (offering to rename the
 machine to `raj-laptop` first if needed): Wake-on-LAN, SSH, Claude Remote Control, sleep
 settings, project toolchains, the laptop's python-jobs containers ([`laptop/README.md`](laptop/README.md)).
-Shared with the server: `secrets.age`, `gitsync.sh`, `claude-signin.py`, `log-dedupe.py`.
+Shared with the server: `secrets.age`, `gitsync.sh` and the whole Remote Control setup (`claude-remote.sh`).
 
 Read [Before you run it](#before-you-run-it) or [Mini PC](#mini-pc-ubuntu-desktop) first on a fresh
 machine. It is **safe to re-run**: each step checks first and

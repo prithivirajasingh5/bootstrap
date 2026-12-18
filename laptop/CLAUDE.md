@@ -3,13 +3,14 @@
 ## What this is
 Laptop-side setup so raj-laptop (Acer Predator PH315-51) can be woken from full shutdown or hibernate
 by Wake-on-LAN, and used remotely from the Pi / phone with nobody logged in: SSH (keys only, the Pi's
-key in `src/authorized_keys`) and Claude Remote Control (`claude-remote.service`, like the Pi's).
+key in `src/authorized_keys`) and Claude Remote Control (`claude-remote.service`, set up by the server's own `../claude-remote.sh`).
 The router's WireGuard (10.98.98.3) is a NetworkManager profile `home-vpn`, connected **only by hand**:
 the automatic "on when away from home" switching (`src/home-vpn` + `src/home-vpn.dispatcher`) was turned
 off on 2026-12-16, since the homeserver no longer offloads work to the laptop; install.sh removes the hook.
 Ethernet and Wi-Fi are both on the home LAN (.13 / .14), so `src/sysctl-arp.conf` stops ARP flux (each card
 answers only for its own address); without it the router logs "arp spoofing detected".
-Its sign-in is renewed like the server's: `claude-signin.service` (`../claude-signin.py`, shared), code back with the bot
+Its sign-in is renewed like the server's: `claude-signin.service` (also from `../claude-remote.sh`, with
+`CLAUDE_SIGNIN_REPLY="laptop claude"`; it keeps its own `/new-project` and `/git-check`), code back with the bot
 command `laptop claude <code>`.
 It also runs the Pi's python-jobs slice as containers (`install.sh` step 9, `laptop-jobs.yml.in` → built from the
 docker repo): the `python-jobs` image + `flask` (:8000, `/ping` `/ip` `/notify`), so the laptop can notify over

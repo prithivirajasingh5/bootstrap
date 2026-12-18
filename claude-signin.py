@@ -39,7 +39,7 @@ MESSENGER = os.path.expanduser(os.environ.get("CLAUDE_SIGNIN_MESSENGER", "~/clau
 # messenger reads the token from the stack's .env (<repo>/python-jobs/jobs/messenger -> <repo>/.env).
 MESSENGER_ENV = os.path.normpath(os.path.join(os.path.dirname(MESSENGER), "..", "..", ".env"))
 PORT = int(os.environ.get("CLAUDE_SIGNIN_PORT", "8765"))
-# The bot command that reaches this helper: "claude" on the Pi, "laptop claude" on raj-laptop (laptop-bootstrap).
+# The bot command that reaches this helper: "claude" on the Pi, "laptop claude" on raj-laptop (CLAUDE_SIGNIN_REPLY, set by laptop/bootstrap.sh).
 REPLY = os.environ.get("CLAUDE_SIGNIN_REPLY", "claude")
 SERVICE = "claude-remote.service"
 WARN_DAYS = 5              # start asking when the sign-in ends within this many days
