@@ -26,6 +26,7 @@ Files and media
   torrent watcher: what it did            docker logs --tail 30 torrentwatch
   Jellyfin (at home)                      http://192.168.1.11:8096
   Jellyfin (anywhere, phone app server)   https://media.prithivirajasingh.com
+  media on/off for this machine           MEDIA_DOWNLOAD=yes|no JELLYFIN=yes|no bash ~/claude/bootstrap/bootstrap.sh
   pCloud media sync: what it did          docker logs --tail 30 mediasync
   Jellyfin names wrong? fix one item      edit ~/claude/docker/python-jobs/jobs/mediasync_overrides.json (applies within 1 min)
   delete a movie for good                 delete it in pCloud (pcloud.com); the server follows within 1 h

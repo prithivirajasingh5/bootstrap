@@ -318,7 +318,13 @@ fi
 # Restore question: same machines as the start question (never ran the stack), or RESTORE_DATA set.
 RESTORE_Q=0; { [ "$START_Q" -eq 1 ] || [ -n "${RESTORE_DATA:-}" ]; } && [ "$DO_STACK" -eq 1 ] && RESTORE_Q=1
 DO_RESTORE=0
-QN=0; Q_TOTAL=$((3 + DESKTOP_Q + START_Q + RESTORE_Q))
+# Media question (added 2026-12-18): pCloud movie download and the Jellyfin server, each optional per
+# machine (a 512 GB disk may not hold the movies; a Pi may be too slow for Jellyfin). Answers are kept
+# like the desktop ones and turned into the stack's docker-compose.override.yml (step 8).
+MEDIA_Q=0; [ "$DO_STACK" -eq 1 ] && MEDIA_Q=1
+MEDIA_STATE="$HOME/.config/pi-bootstrap/media"
+media_get() { { grep -m1 "^$1=" "$MEDIA_STATE" 2>/dev/null || true; } | cut -d= -f2-; }
+QN=0; Q_TOTAL=$((3 + DESKTOP_Q + MEDIA_Q + START_Q + RESTORE_Q))
 printf '\n\033[1m%s questions first; everything after them runs unattended.\033[0m\n' "$Q_TOTAL"
 
 # =========================================================================================
@@ -489,6 +495,30 @@ if [ "$DESKTOP_Q" -eq 1 ]; then
     done
   fi
   ok "desktop at boot: $DESKTOP_AT_BOOT, remote desktop: $REMOTE_DESKTOP"
+fi
+
+if [ "$MEDIA_Q" -eq 1 ]; then
+  ques "Question $((++QN))/$Q_TOTAL  Movies: download from pCloud, and the Jellyfin media server"
+  prev_dl="$(media_get MEDIA_DOWNLOAD)"; prev_jf="$(media_get JELLYFIN)"
+  if [ -n "$prev_dl" ] && [ -z "${MEDIA_DOWNLOAD:-}${JELLYFIN:-}" ]; then
+    MEDIA_DOWNLOAD="$prev_dl"; JELLYFIN="$prev_jf"
+    ok "chosen on an earlier run: pCloud download $MEDIA_DOWNLOAD, Jellyfin $JELLYFIN"
+    info "(to change: MEDIA_DOWNLOAD=yes|no JELLYFIN=yes|no before the command)"
+  else
+    if [ -z "${MEDIA_DOWNLOAD:-}" ]; then
+      info "Mirrors ~/movies and ~/movies-archive with pCloud, both ways (it never deletes anything in pCloud)."
+      info "pCloud's media were ~600 GB in Dec 2026; free on this disk now: $(df -h --output=avail "$HOME" | tail -1 | tr -d ' ')."
+      MEDIA_DOWNLOAD="$(ask_yn "    Download the movies from pCloud to this machine?" y)"
+    fi
+    if [ -z "${JELLYFIN:-}" ]; then
+      info "Jellyfin streams them to phones and TVs (https://media.<domain>). It needs some CPU: fine on a"
+      info "mini PC; on a Pi 4, playback without conversion works but converting for phones is slow."
+      JELLYFIN="$(ask_yn "    Run the Jellyfin media server on this machine?" y)"
+    fi
+  fi
+  is_yes "$MEDIA_DOWNLOAD" && MEDIA_DOWNLOAD=yes || MEDIA_DOWNLOAD=no
+  is_yes "$JELLYFIN" && JELLYFIN=yes || JELLYFIN=no
+  ok "pCloud download: $MEDIA_DOWNLOAD, Jellyfin: $JELLYFIN"
 fi
 
 if [ "$RESTORE_Q" -eq 1 ]; then
@@ -946,6 +976,26 @@ TELEGRAM_HOST_SSH_TARGET=$USER@127.0.0.1"
 if [ "$(cat "$STACK_DIR/host.env" 2>/dev/null)" = "$want_hostenv" ]; then ok "host.env up to date"
 else printf '%s\n' "$want_hostenv" > "$STACK_DIR/host.env"; ok "wrote $STACK_DIR/host.env (bot SSH as $USER)"; fi
 
+# docker-compose.override.yml (gitignored, next to docker-compose.yml): this machine's media answers.
+# Compose merges it into every plain `docker compose ...` run in the stack folder (bootstrap, boot,
+# watchdog, by hand), so a service switched off here stays off. mediasync does the pCloud mirror and
+# builds Jellyfin's library; it runs if either is wanted, in the matching mode.
+if [ "$MEDIA_Q" -eq 1 ]; then
+  install -d -m 700 "$(dirname "$MEDIA_STATE")"
+  printf 'MEDIA_DOWNLOAD=%s\nJELLYFIN=%s\n' "$MEDIA_DOWNLOAD" "$JELLYFIN" > "$MEDIA_STATE"
+  want_override="# Written by bootstrap from this machine's answers (pCloud download: $MEDIA_DOWNLOAD, Jellyfin: $JELLYFIN).
+# Not in git. To change: MEDIA_DOWNLOAD=yes|no JELLYFIN=yes|no before the bootstrap command.
+services:"
+  if [ "$MEDIA_DOWNLOAD" = no ] && [ "$JELLYFIN" = no ]; then
+    want_override+=$'\n  mediasync:\n    profiles: ["off"]   # neither wanted: never started'
+  else
+    want_override+=$'\n  mediasync:\n    environment:\n      - MEDIASYNC_PCLOUD='"$MEDIA_DOWNLOAD"$'\n      - MEDIASYNC_LIBRARY='"$JELLYFIN"
+  fi
+  [ "$JELLYFIN" = no ] && want_override+=$'\n  jellyfin:\n    profiles: ["off"]   # not wanted here: never started'
+  if [ "$(cat "$STACK_DIR/docker-compose.override.yml" 2>/dev/null)" = "$want_override" ]; then ok "docker-compose.override.yml up to date (media)"
+  else printf '%s\n' "$want_override" > "$STACK_DIR/docker-compose.override.yml"; ok "wrote docker-compose.override.yml (pCloud download $MEDIA_DOWNLOAD, Jellyfin $JELLYFIN)"; fi
+fi
+
 # Router SSH for typing `ssh router` on the Pi. Plain `ssh 192.168.1.1` uses the same entry. The Telegram bot's netblock feature reads its key and
 # the router's pinned host key straight from .env; these files are the same two values for hand use.
 # The key is ed25519: dropbear 2024.86 on the DD-WRT router (r58850, since 2026-11-29) offers only
@@ -1101,6 +1151,15 @@ else
   # Containers copy /etc/resolv.conf when created, so a DNS change also needs a recreate.
   recreate=(); if [ "$DOCKER_LOGCFG_CHANGED" -eq 1 ] || [ "$STACK_CHANGED" -eq 1 ] || [ "$DNS_CHANGED" -eq 1 ]; then recreate=(--force-recreate); fi
   (cd "$STACK_DIR" && sudo docker compose up -d --build "${recreate[@]}") 2>&1 | { grep -vE ' (Pulling|Waiting|Downloading|Extracting|Verifying|Pull complete|Download complete|Already exists)' || true; } | tail -15
+  # Services this machine's answers switched off: `up` leaves an old container alone, so remove it
+  # (only the container: the movies, Jellyfin's config and the mirror state stay).
+  off=(); [ "${JELLYFIN:-yes}" = no ] && off+=(jellyfin)
+  [ "${MEDIA_DOWNLOAD:-yes}" = no ] && [ "${JELLYFIN:-yes}" = no ] && off+=(mediasync)
+  for svc in "${off[@]}"; do
+    if [ -n "$(cd "$STACK_DIR" && sudo docker compose ps -aq "$svc" 2>/dev/null)" ]; then
+      (cd "$STACK_DIR" && sudo docker compose rm -sf "$svc" >/dev/null 2>&1) && ok "removed the $svc container (switched off here; its data stays)"
+    fi
+  done
   info "waiting for health checks (up to 10 min; nginx may renew its certificate first)..."
   for _ in $(seq 1 60); do
     st="$(sudo docker compose -f "$STACK_DIR/docker-compose.yml" ps --format '{{.Status}}')"
