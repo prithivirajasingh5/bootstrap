@@ -309,5 +309,5 @@ ok "next run: $(systemctl show claude-update.timer -p NextElapseUSecRealtime --v
 step "Done"
 info "Phone: Claude app -> Code tab -> pick \"$RC_NAME\"."
 info "Logs: journalctl -u $UNIT -f     Restart: sudo systemctl restart $UNIT"
-info "Sign-in renewal: a Telegram link arrives ~5 days before it ends; reply to the bot: claude <code>"
+info "Sign-in renewal: a Telegram link arrives ~5 days before it ends; reply to the bot: ${CLAUDE_SIGNIN_REPLY:-claude} <code>"
 info "Telegram bot: claude (status) | claude login (new link now) | claude <code>"
