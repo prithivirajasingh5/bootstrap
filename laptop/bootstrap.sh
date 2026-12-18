@@ -150,19 +150,7 @@ ok "gitsync installed; repos cloned/unlocked"
 
 # =========================================================================================
 step "Step 6/7  Project toolchains (host deps per each project's CLAUDE.md)"
-# gowild-checking — Node.js (TypeScript) + Playwright/Chromium. Best-effort: a hiccup here must not
-# block the always-on services, so warn instead of die.
-if [ -d "$ROOT/gowild-checking" ]; then
-  command -v node >/dev/null || { info "installing Node.js LTS (NodeSource)"; curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash - >/dev/null 2>&1; apt_install nodejs; }
-  # Browser system libs via a CURRENT playwright (not the repo's pinned one): its apt list tracks the
-  # running Ubuntu. 24.04 renamed libasound2 -> libasound2t64, which gowild's pinned 1.44 install-deps
-  # still asks for and fails on; a current playwright's deps are a superset that satisfies the 1.44 browser.
-  sudo npx -y playwright@latest install-deps chromium >/dev/null 2>&1 || warn "playwright system deps incomplete"
-  # Browser binary + node_modules from the repo's own pinned version (a plain download, no apt).
-  ( cd "$ROOT/gowild-checking" && npm ci >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1 ) \
-    && ok "gowild-checking: node $(node -v), playwright chromium ready" \
-    || warn "gowild-checking toolchain incomplete (run its install by hand); continuing"
-else warn "no ~/claude/gowild-checking yet (gitsync may still be cloning); re-run later for its toolchain"; fi
+# (gowild-checking, Node + Playwright, was installed here until 2026-12-17: the project is archived.)
 # uki — the rescue-image build host deps (debootstrap/squashfs/ukify/qemu…). Best-effort.
 apt_install debootstrap squashfs-tools systemd-ukify qemu-system-x86 ovmf cpio dosfstools zstd shellcheck \
   && ok "uki build deps present" || warn "some uki build deps failed to install; continuing"

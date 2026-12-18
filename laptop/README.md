@@ -25,8 +25,8 @@ needed and runs `laptop/bootstrap.sh`, which does the prerequisite layer, then c
 4. Claude Code (`~/.local/bin/claude`)
 5. `gitsync --install` → clones **every** repo (docker, gowild-checking, uki, claude-home, …),
    git-crypt-unlocks them, installs the 2-minute sync timer, links the shared `CLAUDE.md`
-6. **Project toolchains** — gowild-checking (Node + Playwright/Chromium), uki (debootstrap, squashfs,
-   ukify, qemu, …). Best-effort: a toolchain hiccup warns, it doesn't block the services.
+6. **Project toolchains** — uki (debootstrap, squashfs, ukify, qemu, …). Best-effort: a toolchain
+   hiccup warns, it doesn't block the services. (gowild-checking is archived: no toolchain.)
 7. `install.sh` — the services + normal sleep (below)
 
 It's idempotent: completed steps are skipped on re-run. If it stops at Claude Remote Control, do the
