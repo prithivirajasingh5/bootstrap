@@ -63,7 +63,7 @@ CUR_STACK_DIR="$STACK_DIR"
 if [ ! -d "$STACK_DIR/.git" ] && [ -d "$OLD_STACK_DIR/.git" ]; then CUR_STACK_DIR="$OLD_STACK_DIR"; fi
 GIT_NAME="Prithivirajasingh K"
 GIT_EMAIL="prithivirajasingh5@gmail.com"
-MEDIA_DIRS=(movies movies-archive Downloads)   # must match .env paths
+MEDIA_DIRS=(movies movies-archive media-library Downloads)   # must match .env paths (media-library: Jellyfin's symlink view, built by mediasync)
 GPG_KEY=36495943FBDA0DF535B6FBA2E9A09FE2F41B0BFC   # your GPG key: git-crypt in all your repos (bundled in secrets.age)
 # Compose v2: Debian calls the package docker-compose, Ubuntu docker-compose-v2 (its docker-compose
 # was the old v1). Ubuntu Desktop has no SSH server or curl by default.
