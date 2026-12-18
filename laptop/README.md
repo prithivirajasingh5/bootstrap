@@ -45,7 +45,7 @@ Same spirit as the server needing its OS installed:
 
 ## Out of scope
 
-- **Media** (`~/movies`, `~/movies_archive`, `~/Downloads`) — not important, not restored.
+- **Media** (`~/movies`, `~/movies-archive`, `~/Downloads`) — not important, not restored.
 - btrfs partitioning/subvolumes — the OS installer's job.
 - Validating the *full* fresh-machine path can't be done on the live laptop; the risky middle (packages
   → secrets → clone → toolchains) is best checked in a throwaway Ubuntu 24.04 VM/container. On the live

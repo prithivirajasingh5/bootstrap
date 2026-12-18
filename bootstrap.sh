@@ -63,7 +63,7 @@ CUR_STACK_DIR="$STACK_DIR"
 if [ ! -d "$STACK_DIR/.git" ] && [ -d "$OLD_STACK_DIR/.git" ]; then CUR_STACK_DIR="$OLD_STACK_DIR"; fi
 GIT_NAME="Prithivirajasingh K"
 GIT_EMAIL="prithivirajasingh5@gmail.com"
-MEDIA_DIRS=(movies movies_archive Downloads)   # must match .env paths
+MEDIA_DIRS=(movies movies-archive Downloads)   # must match .env paths
 GPG_KEY=36495943FBDA0DF535B6FBA2E9A09FE2F41B0BFC   # your GPG key: git-crypt in all your repos (bundled in secrets.age)
 # Compose v2: Debian calls the package docker-compose, Ubuntu docker-compose-v2 (its docker-compose
 # was the old v1). Ubuntu Desktop has no SSH server or curl by default.
@@ -737,6 +737,11 @@ rm -f "$new_rc"
 
 # =========================================================================================
 step "Step 4/9  Media folders"
+# Renamed 2026-12-17 to match pCloud's folder name (pcloud:/movies-archive). Move an old one over
+# (the stack's archives volume must be recreated afterwards: docker/RESTORE.md).
+if [ -d "$HOME/movies_archive" ] && [ ! -e "$HOME/movies-archive" ]; then
+  mv "$HOME/movies_archive" "$HOME/movies-archive"; ok "renamed ~/movies_archive to ~/movies-archive"
+fi
 for d in "${MEDIA_DIRS[@]}"; do
   if [ -d "$HOME/$d" ]; then ok "~/$d exists"; else mkdir -p "$HOME/$d"; ok "created ~/$d"; fi
 done
