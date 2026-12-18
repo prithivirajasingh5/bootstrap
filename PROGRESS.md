@@ -14,6 +14,14 @@
   new URL. gitsync relinks old devices by itself (tested in a scratch home). `laptop-bootstrap` archived.
   homeserver: `bootstrap.sh` re-run twice (exit 0, 19 containers healthy, 399 tests pass).
 
+- 2026-12-17 **One Remote Control setup**: laptop/bootstrap.sh runs `claude-remote.sh` (CLAUDE_SIGNIN_REPLY
+  "laptop claude", CLAUDE_INSTALL_COMMANDS=no: the laptop keeps its btrfs-snapshot /new-project); laptop
+  units now point at /usr/local/bin like the server's, old copies in /usr/local/lib/laptop-bootstrap removed,
+  laptop gained claude-update.timer. Server: claude-remote.sh re-run, units unchanged, nothing restarted.
+  Laptop: run twice (second run: "unit already up to date"). gowild toolchain dropped (project archived).
+- 2026-12-17 Laptop `~/.ssh/config`: `opi`/`opi.` replaced by `hs`/`hs.` (+ `homeserver`), host key for
+  .11 verified and replaced. Cloudflare: stale `opi` A/AAAA deleted (nothing used them).
+
 ## In progress
 - Nothing half-done. raj-laptop tested 2026-12-17: gitsync cloned `~/claude/bootstrap` and relinked itself;
   `~/claude/bootstrap/bootstrap.sh` handed over to `laptop/` and finished (exit 0, every service ok).
@@ -25,9 +33,7 @@
   wrong answers; MACHINE=pi on a PC and MACHINE=bogus stop before changing anything.
 
 ## Next step
-1. Stage 2 (optional): one Claude Remote Control setup for both machines (laptop/install.sh steps 3-4
-   still have their own unit templates in `laptop/src/*.service.in`, separate from `claude-remote.sh`).
-2. Owner: change each WireGuard device's Endpoint from `opi.` to `hs.prithivirajasingh.com:51820`
-   (same keys); the laptop's `~/.ssh/config` `Host opi` still points at opi.* too.
-3. Optional: delete the stale `opi` A/AAAA records in Cloudflare once no device uses opi.*.
-4. A docker test failed once and passed 5 runs after (2026-12-16): find the flaky test if it recurs.
+1. Owner (their phones and other devices; the laptop's VPN goes to the router, nothing to change): change
+   each server WireGuard peer's Endpoint from `opi.` to `hs.prithivirajasingh.com:51820` (same keys).
+   `opi.` no longer resolves since its DNS records were deleted, so a device still set to it can't connect.
+2. A docker test failed once and passed 5 runs after (2026-12-16): find the flaky test if it recurs.
