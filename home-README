@@ -71,7 +71,7 @@ Health and setup
   SSD watcher log (smartd)                journalctl -u smartmontools --no-pager | tail
   re-run the server setup (safe)          bash ~/claude/bootstrap/bootstrap.sh
   re-run the laptop setup (on the laptop)  ~/claude/bootstrap/laptop/bootstrap.sh   (services only: sudo ~/claude/bootstrap/laptop/install.sh)
-  set up a new machine (one-liner)        open github.com/prithivirajasingh5/bootstrap, "Copy this" at the top (server or laptop)
+  set up any machine (server/laptop/Pi)   bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)   (or copy it from prithivirajasingh.com/bootstrap)
   door auto-unlock on/off                  set DOOR_AUTO_UNLOCK=on|off in ~/claude/docker/.env, then: cd ~/claude/docker && docker compose up -d --force-recreate homeassistant
   new-device Telegram on/off              set NETBLOCK_ANNOUNCE_NEW=on|off in ~/claude/docker/.env, then: cd ~/claude/docker && docker compose up -d --force-recreate telegram
   watch alert ring on/off                 set WATCH_ALERT_RING=on|off in ~/claude/docker/.env, then: cd ~/claude/docker && docker compose up -d --force-recreate homeassistant

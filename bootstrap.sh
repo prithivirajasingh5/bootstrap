@@ -2,9 +2,9 @@
 # =============================================================================
 # bootstrap — fresh Raspberry Pi OS or Ubuntu Desktop  ->  zsh + the Docker homelab (raj-laptop: laptop/)
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
 #   bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
-#   (the wget form is for Ubuntu Desktop, which has no curl until this script installs it)
+#   (one command for every machine: wget comes with Ubuntu Desktop and Raspberry Pi OS; curl doesn't
+#   come with Ubuntu Desktop, so the script installs it itself)
 #
 # Three kinds of machine; the first question asks which (default guessed, answer saved for re-runs):
 #   1) home server / mini PC    see below

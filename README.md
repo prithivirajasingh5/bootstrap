@@ -1,38 +1,33 @@
 # bootstrap
 
-One repo sets up every machine: the home server and the laptop. Until 2026-12-17 it was two repos,
-`pi-bootstrap` (this one, renamed) and the private `laptop-bootstrap` (now [`laptop/`](laptop)).
-
-One command turns a freshly flashed Raspberry Pi, **or an x86 mini PC running Ubuntu Desktop**
-([below](#mini-pc-ubuntu-desktop)), into the homelab: zsh with syntax
-highlighting, autosuggestions and tab completion, the media folders, and the full Docker stack from
-the private [`docker`](https://github.com/prithivirajasingh5/docker) repo — cloned, decrypted and started.
-
-## Copy this
-
-**Mini PC, Ubuntu Desktop** (the home server; has `wget`, no `curl` yet). Run in Terminal as `user`:
+**One command sets up any of my machines**, from a fresh OS install to fully working:
 
 ```bash
 bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
 ```
 
-**Raspberry Pi OS Lite**. Run as `pi` over SSH:
+Run it as your normal user (not root), in a terminal or over SSH. `wget` is there out of the box on
+all three: Ubuntu Desktop has no `curl` until this script installs it. The first question is which
+machine this is (numbered; the default is guessed from the hardware):
 
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
-```
+| # | Machine | OS | What it becomes |
+|---|---|---|---|
+| 1 | **Home server** (x86 mini PC, `homeserver`) | Ubuntu Desktop 26.04 | zsh, the full Docker stack from the private [`docker`](https://github.com/prithivirajasingh5/docker) repo (cloned, decrypted, data restored from pCloud, started), Claude Code reachable from the phone, health reports, backups. [Details](#mini-pc-ubuntu-desktop) |
+| 2 | **Laptop** (`raj-laptop`) | Ubuntu 24.04 | handed over to [`laptop/`](laptop): SSH, Claude Remote Control, sleep settings, project toolchains, its Telegram containers. [Details](laptop/README.md) |
+| 3 | **Raspberry Pi** (`opi`, the old server) | Raspberry Pi OS Lite 64-bit | the same as the home server, on a Pi. [Before you run it](#before-you-run-it) |
 
-**raj-laptop, Ubuntu 24.04**: the same command, as your user. Answer **2) Laptop** to the first
-question and it hands over to [`laptop/bootstrap.sh`](laptop/bootstrap.sh) (offering to rename the
-machine to `raj-laptop` first if needed): Wake-on-LAN, SSH, Claude Remote Control, sleep
-settings, project toolchains, the laptop's python-jobs containers ([`laptop/README.md`](laptop/README.md)).
-Shared with the server: `secrets.age`, `gitsync.sh` and the whole Remote Control setup (`claude-remote.sh`).
+Shared by all: one passphrase-encrypted `secrets.age` (GitHub token, GPG key), `gitsync` (every repo
+on every device, synced every 2 minutes) and the Claude Remote Control setup (`claude-remote.sh`).
+Also served as plain text at <https://prithivirajasingh.com/bootstrap>, easy to copy on a phone.
+
+(Until 2026-12-17 this was two repos: `pi-bootstrap`, this one renamed, and the private
+`laptop-bootstrap`, now [`laptop/`](laptop).)
 
 Read [Before you run it](#before-you-run-it) or [Mini PC](#mini-pc-ubuntu-desktop) first on a fresh
 machine. It is **safe to re-run**: each step checks first and
 skips what is already done, so after a failure just fix the cause and run it again.
 
-> This repo is public on purpose (so `curl` works without logging in). It holds **no plaintext secrets**:
+> This repo is public on purpose (so the command works without logging in). It holds **no plaintext secrets**:
 > the only secret material is `secrets.age`, encrypted with a passphrase that is kept offline.
 
 ## Before you run it
@@ -51,11 +46,11 @@ desktop for the TV that is off unless you want it.
 1. Install **Ubuntu Desktop 26.04 LTS** from a USB stick: *Interactive*, *Default selection*, erase the
    disk. Your name: anything; computer's name **`homeserver`**; username **`user`**; *Require my password
    to log in*. (The script asks for that password once, then sets up passwordless sudo like the Pi.)
-2. Log in at the TV, open **Terminal** and run (Ubuntu Desktop has `wget` but no `curl` yet):
+2. Log in at the TV, open **Terminal** and run the one command:
    ```bash
    bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh)
    ```
-   (Ready to copy: [Copy this](#copy-this) above; also <https://prithivirajasingh.com/bootstrap>, served by the stack's nginx, so only while a server is up.)
+   (Ready to copy: the [top of this page](#bootstrap); also <https://prithivirajasingh.com/bootstrap>, served by the stack's nginx, so only while a server is up.)
 3. Answer the questions (below), then let it run.
 
 What it does differently on this machine (detected automatically; nothing to choose):
@@ -128,9 +123,9 @@ autoconnect on, the higher priority wins. After editing `.env`, run `wifi-from-e
 ## Options
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --no-stack   # zsh, folders, Wi-Fi/BT on, Claude Code only
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --no-start   # everything but starting containers
-bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --check-secrets   # test the bundle + passphrase, change nothing
+bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --no-stack   # zsh, folders, Wi-Fi/BT on, Claude Code only
+bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --no-start   # everything but starting containers
+bash <(wget -qO- https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/bootstrap.sh) --check-secrets   # test the bundle + passphrase, change nothing
 ```
 
 Non-interactive inputs (avoid on shared machines; environment variables can be seen in `ps`):
