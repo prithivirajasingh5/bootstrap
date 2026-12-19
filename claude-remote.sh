@@ -216,6 +216,13 @@ Environment=PATH=$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/
 ExecStart=/bin/bash -c 'set -o pipefail; $CLAUDE remote-control --remote-control-session-name-prefix $RC_NAME --permission-mode $PERMISSION_MODE 2>&1 | /usr/local/bin/log-dedupe'
 Restart=always
 RestartSec=30
+# Commands the sessions run live in this unit too. 2026-12-17 one (\`yes '' | script ...\`) grew to 14 GB
+# in 40 s: the machine ran out of memory, and the kernel's kill made systemd restart the whole unit,
+# cutting every session. Now a runaway command hits this cap (a share of RAM, so the Pi gets less) and
+# only it is killed: OOMPolicy=continue keeps the service and the other sessions running.
+MemoryMax=70%
+MemorySwapMax=2G
+OOMPolicy=continue
 
 [Install]
 WantedBy=multi-user.target"
