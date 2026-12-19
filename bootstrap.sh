@@ -1304,6 +1304,12 @@ else printf '%s\n' "$OWNER_SSH_KEY" >> "$HOME/.ssh/authorized_keys"; ok "authori
 TELEGRAM_HOST_KEY='from="127.0.0.1,::1",no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIlXzzuNTCzj41JT/73xtb7kbY6+cDZfaGNaOax8AcT3 telegram-bot@opi'
 if grep -qxF "$TELEGRAM_HOST_KEY" "$HOME/.ssh/authorized_keys"; then ok "Telegram bot's SSH key already authorized (local only)"
 else printf '%s\n' "$TELEGRAM_HOST_KEY" >> "$HOME/.ssh/authorized_keys"; ok "authorized the Telegram bot's SSH key (local only)"; fi
+# Guacamole (docker stack, https://rd.<domain>) opens SSH sessions on this server with its own key; the private
+# half is GUACAMOLE_SSH_KEY_B64 in docker's .env and in Guacamole's database. Accepted only from Docker networks
+# (guacd connects from its bridge network via host.docker.internal); options keep keysync from sending it to GitHub.
+GUACAMOLE_HOST_KEY='from="172.16.0.0/12",no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG4Of676dlFP97t9DnEhrS0gxYbGUfHMhl/BpFU0Ntil guacamole@homeserver'
+if grep -qxF "$GUACAMOLE_HOST_KEY" "$HOME/.ssh/authorized_keys"; then ok "Guacamole's SSH key already authorized (local only)"
+else printf '%s\n' "$GUACAMOLE_HOST_KEY" >> "$HOME/.ssh/authorized_keys"; ok "authorized Guacamole's SSH key (local only)"; fi
 keys_conf="# bootstrap: SSH logins with keys only (see bootstrap.sh)
 PasswordAuthentication no
 KbdInteractiveAuthentication no"
