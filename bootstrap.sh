@@ -976,6 +976,18 @@ TELEGRAM_HOST_SSH_TARGET=$USER@127.0.0.1"
 if [ "$(cat "$STACK_DIR/host.env" 2>/dev/null)" = "$want_hostenv" ]; then ok "host.env up to date"
 else printf '%s\n' "$want_hostenv" > "$STACK_DIR/host.env"; ok "wrote $STACK_DIR/host.env (bot SSH as $USER)"; fi
 
+# ~/env: a shortcut to the stack's secrets (.env), for reading one value by hand: grep NAME ~/env
+# (owner, 2026-12-18). It grants nothing new: the home folder is closed to other users. .env itself is
+# made owner-only (git-crypt checks it out with the umask's group/other read bits); every reader is
+# this user or root (compose, smartd-telegram, health-report, watchdog), no container mounts it.
+# Something else already called ~/env is left alone.
+if [ -f "$STACK_DIR/.env" ] && ! is_locked; then
+  if [ "$(stat -c %a "$STACK_DIR/.env")" != 600 ]; then chmod 600 "$STACK_DIR/.env"; ok "$STACK_DIR/.env made owner-only (600)"; fi
+  if [ "$(readlink "$HOME/env" 2>/dev/null)" = "$STACK_DIR/.env" ]; then ok "~/env -> $STACK_DIR/.env already there"
+  elif [ -e "$HOME/env" ] || [ -L "$HOME/env" ]; then warn "~/env exists and is not the link to $STACK_DIR/.env: left alone"
+  else ln -s "$STACK_DIR/.env" "$HOME/env"; ok "made ~/env -> $STACK_DIR/.env (read one value: grep NAME ~/env)"; fi
+fi
+
 # docker-compose.override.yml (gitignored, next to docker-compose.yml): this machine's media answers.
 # Compose merges it into every plain `docker compose ...` run in the stack folder (bootstrap, boot,
 # watchdog, by hand), so a service switched off here stays off. mediasync does the pCloud mirror and

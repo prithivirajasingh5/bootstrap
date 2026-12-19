@@ -41,6 +41,7 @@ Docker stack
   logs of one container                   docker logs --tail 30 <container>
   apply a change to one service           cd ~/claude/docker && docker compose up -d <service>
   run the tests                           ~/claude/docker/python-jobs/run-tests
+  read one secret (never cat the file)    grep JELLYFIN ~/env        (~/env = ~/claude/docker/.env; phone: cmd grep JELLYFIN ~/env)
 
 Router and network
   router web page                         http://192.168.1.1
