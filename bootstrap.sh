@@ -988,6 +988,24 @@ if [ -f "$STACK_DIR/.env" ] && ! is_locked; then
   else ln -s "$STACK_DIR/.env" "$HOME/env"; ok "made ~/env -> $STACK_DIR/.env (read one value: grep NAME ~/env)"; fi
 fi
 
+# PUID/PGID (.env, shared by every machine) = the account containers write files as (mediasync's
+# movies, Jellyfin's config, qBittorrent's downloads). They must be this user's IDs, or those files
+# belong to someone else and Samba / this user can't rename or delete them. The first account of a
+# Linux install is 1000:1000 (pi on the Pi, user on the mini PC), which .env assumes. Only a warning:
+# .env can't simply change, the other machines share it. (added 2026-12-18)
+if [ -f "$STACK_DIR/.env" ] && ! is_locked; then
+  want_uid="$({ grep -m1 "^PUID=" "$STACK_DIR/.env" || true; } | cut -d= -f2-)"; want_gid="$({ grep -m1 "^PGID=" "$STACK_DIR/.env" || true; } | cut -d= -f2-)"
+  if [ -z "$want_uid" ] || [ -z "$want_gid" ]; then
+    warn "PUID/PGID missing in $STACK_DIR/.env: containers would write files as root"
+  elif [ "$want_uid:$want_gid" = "$(id -u):$(id -g)" ]; then
+    ok "containers write files as $USER ($want_uid:$want_gid, PUID/PGID in .env)"
+  else
+    warn "this account ($USER) is $(id -u):$(id -g), but .env's PUID:PGID is $want_uid:$want_gid: the containers'"
+    warn "files (movies, Jellyfin, downloads) would belong to another account. Fix before starting the stack:"
+    warn "use the machine's first account (usually ID 1000), or change PUID/PGID for every machine."
+  fi
+fi
+
 # docker-compose.override.yml (gitignored, next to docker-compose.yml): this machine's media answers.
 # Compose merges it into every plain `docker compose ...` run in the stack folder (bootstrap, boot,
 # watchdog, by hand), so a service switched off here stays off. mediasync does the pCloud mirror and
