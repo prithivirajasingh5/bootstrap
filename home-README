@@ -12,6 +12,14 @@ SSH
                                           (keys only, no passwords; the key + how-to: GitHub repo ssh-keys)
   get my SSH keys on a new device         gh repo clone prithivirajasingh5/ssh-keys && cd ssh-keys && git-crypt unlock
 
+Remote desktop in a browser (any computer, no VPN)
+  open it                                 https://rd.prithivirajasingh.com (sign in: passkey, or "Other ways" -> email code)
+  homeserver desktop: turn it on first    send "hs desktop on" to the bot (then connect; RDP user + password, then your login)
+  sign out                                https://rd.prithivirajasingh.com/oauth2/sign_out
+  sign-in account (passkeys, devices)     https://id.prithivirajasingh.com
+  lost every passkey: 1-hour login link   docker exec pocket-id /app/pocket-id one-time-access-token raj
+  who signed in                           every sign-in comes to Telegram; log: docker logs pocketid-watch
+
 WireGuard (VPN into home from outside)
   phone: show a peer's QR code to scan    docker exec wireguard /app/show-peer prip
                                           (peers: prip pril nithp nithl others1 others2 others3 others4)
