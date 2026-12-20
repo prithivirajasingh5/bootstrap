@@ -865,7 +865,7 @@ else
     ok "remote desktop on: laptop -> Remmina -> RDP -> $(hostname) (after 'desktop on' if the desktop is off)"
     # Start on connect / stop when idle (2026-12-19): a connection to port 3390 (Guacamole's
     # "homeserver (desktop)") makes systemd run `desktop wake`, then pass the connection on to RDP on
-    # 3389; `desktop idle-check` every 10 min turns the desktop off after 30 min unused (not when it
+    # 3389; `desktop idle-check` every 10 min turns the desktop off after 1 hour unused (not when it
     # starts at boot). Port 3390 is reachable from the LAN like 3389: at most it wakes the login screen.
     dr_socket='[Unit]
 Description=Start the desktop when remote desktop connects on port 3390 (desktop wake)
@@ -885,7 +885,7 @@ ExecStartPre=/usr/local/bin/desktop wake
 ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:3389
 TimeoutStartSec=90'
     di_service='[Unit]
-Description=Turn the desktop off after 30 min unused (desktop idle-check)
+Description=Turn the desktop off after 1 hour unused (desktop idle-check)
 
 [Service]
 Type=oneshot
@@ -910,7 +910,7 @@ WantedBy=timers.target'
       sudo systemctl daemon-reload
       sudo systemctl enable desktop-rdp.socket desktop-idle.timer >/dev/null 2>&1
       sudo systemctl restart desktop-rdp.socket desktop-idle.timer
-      ok "desktop starts on connect (port 3390) and turns off after 30 min unused"
+      ok "desktop starts on connect (port 3390) and turns off after 1 hour unused"
     else ok "desktop start-on-connect and idle shut-off already set up"; fi
   elif systemctl is-enabled --quiet gnome-remote-desktop.service 2>/dev/null; then
     sudo grdctl --system rdp disable 2>/dev/null || true

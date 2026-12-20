@@ -14,7 +14,7 @@ SSH
 
 Remote desktop in a browser (any computer, no VPN)
   open it                                 https://rd.prithivirajasingh.com (sign in: passkey, or "Other ways" -> email code)
-  homeserver desktop                      just connect: it starts by itself (~3 s) and turns off after 30 min unused
+  homeserver desktop                      just connect: it starts by itself (~3 s) and turns off after 1 hour unused
                                           (Guacamole asks the RDP user + password, then the login screen your password)
   sign out                                https://rd.prithivirajasingh.com/oauth2/sign_out
   sign-in account (passkeys, devices)     https://id.prithivirajasingh.com

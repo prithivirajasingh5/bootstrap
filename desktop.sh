@@ -10,7 +10,7 @@
 #   desktop boot-off   boot to text mode (a login prompt on the TV), the server default
 #   desktop wake       start it and wait until remote desktop answers (desktop-rdp.service runs this
 #                      when Guacamole connects to port 3390: the desktop starts on its own)
-#   desktop idle-check turn it off after 30 min unused (desktop-idle.timer, every 10 min; never when
+#   desktop idle-check turn it off after 1 hour unused (desktop-idle.timer, every 10 min; never when
 #                      it starts at boot)
 #
 # Why: the server runs everything in Docker and is driven from the phone, so the desktop is only
@@ -22,7 +22,7 @@ set -euo pipefail
 grd_enabled() { systemctl is-enabled --quiet gnome-remote-desktop.service 2>/dev/null; }
 rdp_listening() { ss -Hltn 'sport = :3389' | grep -q .; }
 IDLE_FILE=/run/desktop-idle-since   # when the desktop was first seen unused (RAM: gone after a reboot)
-IDLE_MIN=30
+IDLE_MIN=60   # owner, 2026-12-19 (was 30)
 
 # In use = an RDP connection is open (Guacamole, Remmina), or someone's desktop session (at the TV, or
 # a remote one) is not idle. The login screen alone doesn't count.
