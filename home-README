@@ -14,7 +14,8 @@ SSH
 
 Remote desktop in a browser (any computer, no VPN)
   open it                                 https://rd.prithivirajasingh.com (sign in: passkey, or "Other ways" -> email code)
-  homeserver desktop: turn it on first    send "hs desktop on" to the bot (then connect; RDP user + password, then your login)
+  homeserver desktop                      just connect: it starts by itself (~3 s) and turns off after 30 min unused
+                                          (Guacamole asks the RDP user + password, then the login screen your password)
   sign out                                https://rd.prithivirajasingh.com/oauth2/sign_out
   sign-in account (passkeys, devices)     https://id.prithivirajasingh.com
   lost every passkey: 1-hour login link   docker exec pocket-id /app/pocket-id one-time-access-token raj

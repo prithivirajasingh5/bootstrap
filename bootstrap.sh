@@ -827,6 +827,14 @@ else
   else sudo install -m 0755 "$dk_tmp" /usr/local/bin/desktop; ok "installed the 'desktop' command (desktop on|off|boot-on|boot-off)"; fi
   rm -f "$dk_tmp"
 
+  # No automatic login (owner, 2026-12-19): the Ubuntu installer can turn it on, and then every
+  # `desktop on` puts an unlocked desktop of this account (passwordless sudo) on the TV, and it clashes
+  # with remote login sessions. The TV shows the login screen instead.
+  if sudo grep -q '^AutomaticLoginEnable *= *[Tt]rue' /etc/gdm3/custom.conf 2>/dev/null; then
+    sudo sed -i 's/^AutomaticLoginEnable *= *[Tt]rue/AutomaticLoginEnable=false/' /etc/gdm3/custom.conf
+    ok "automatic desktop login turned off (the TV asks for the password)"
+  else ok "no automatic desktop login"; fi
+
   want_target=multi-user.target; [ "$DESKTOP_AT_BOOT" = yes ] && want_target=graphical.target
   if [ "$(systemctl get-default)" = "$want_target" ]; then ok "boots to $want_target already"
   else sudo systemctl set-default "$want_target" >/dev/null 2>&1; ok "boots to $want_target from now on ($([ "$want_target" = graphical.target ] && echo desktop || echo 'text mode; desktop on starts GNOME'))"; fi
@@ -855,9 +863,59 @@ else
     # It needs the login screen; start it now only if the desktop is running (else `desktop on` does).
     if systemctl is-active --quiet display-manager.service; then sudo systemctl restart gnome-remote-desktop.service; fi
     ok "remote desktop on: laptop -> Remmina -> RDP -> $(hostname) (after 'desktop on' if the desktop is off)"
+    # Start on connect / stop when idle (2026-12-19): a connection to port 3390 (Guacamole's
+    # "homeserver (desktop)") makes systemd run `desktop wake`, then pass the connection on to RDP on
+    # 3389; `desktop idle-check` every 10 min turns the desktop off after 30 min unused (not when it
+    # starts at boot). Port 3390 is reachable from the LAN like 3389: at most it wakes the login screen.
+    dr_socket='[Unit]
+Description=Start the desktop when remote desktop connects on port 3390 (desktop wake)
+
+[Socket]
+ListenStream=3390
+
+[Install]
+WantedBy=sockets.target'
+    dr_service='[Unit]
+Description=Start the desktop, then pass port 3390 on to remote desktop (3389)
+Requires=desktop-rdp.socket
+After=desktop-rdp.socket
+
+[Service]
+ExecStartPre=/usr/local/bin/desktop wake
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:3389
+TimeoutStartSec=90'
+    di_service='[Unit]
+Description=Turn the desktop off after 30 min unused (desktop idle-check)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/desktop idle-check'
+    di_timer='[Unit]
+Description=Check every 10 min whether the desktop is unused
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target'
+    dk_changed=0
+    for pair in "desktop-rdp.socket:dr_socket" "desktop-rdp.service:dr_service" "desktop-idle.service:di_service" "desktop-idle.timer:di_timer"; do
+      u="${pair%%:*}"; var="${pair#*:}"; content="${!var}"
+      if [ "$(cat "/etc/systemd/system/$u" 2>/dev/null)" != "$content" ]; then
+        printf '%s\n' "$content" | sudo tee "/etc/systemd/system/$u" >/dev/null; dk_changed=1
+      fi
+    done
+    if [ "$dk_changed" -eq 1 ]; then
+      sudo systemctl daemon-reload
+      sudo systemctl enable desktop-rdp.socket desktop-idle.timer >/dev/null 2>&1
+      sudo systemctl restart desktop-rdp.socket desktop-idle.timer
+      ok "desktop starts on connect (port 3390) and turns off after 30 min unused"
+    else ok "desktop start-on-connect and idle shut-off already set up"; fi
   elif systemctl is-enabled --quiet gnome-remote-desktop.service 2>/dev/null; then
     sudo grdctl --system rdp disable 2>/dev/null || true
     sudo systemctl disable --now gnome-remote-desktop.service >/dev/null 2>&1
+    sudo systemctl disable --now desktop-rdp.socket desktop-idle.timer >/dev/null 2>&1 || true
     ok "remote desktop turned off"
   else
     ok "remote desktop off"
