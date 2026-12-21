@@ -141,18 +141,28 @@ if ! cmp -s src/polkit-hibernate.rules /etc/polkit-1/rules.d/10-laptop-bootstrap
 fi
 ok "hibernate allowed for admins at the laptop (polkit rule installed)"
 
-# (e) low battery: hibernate at 5% (owner's choice) instead of Ubuntu's hybrid-sleep at 2%. UPower 1.90 has no
-#     drop-in dir, so set the keys in its own conffile (dpkg keeps local edits on upgrade). Critical (warning)
-#     must stay above the action level, so it moves 5 -> 8. Check-first: only rewrites keys that differ.
-UPC=/etc/UPower/UPower.conf
+# (e) low battery: hibernate at 5% (owner's choice) instead of Ubuntu's hybrid-sleep at 2%. Critical (warning)
+#     must stay above the action level, so it moves 5 -> 8. UPower >= 1.91 reads drop-ins from
+#     /etc/UPower/UPower.conf.d/, so the keys go there and the package's UPower.conf stays untouched: no
+#     "configuration file modified" question on upgrades (2026-12-20, 1.90 -> 1.91). UPower 1.90 has no
+#     drop-in dir: there the keys are set in UPower.conf itself (dpkg keeps local edits). Check-first.
+UPKEYS="UsePercentageForPolicy=true PercentageCritical=8 PercentageAction=5 CriticalPowerAction=Hibernate"
 up_changed=0
-for kv in UsePercentageForPolicy=true PercentageCritical=8 PercentageAction=5 CriticalPowerAction=Hibernate; do
-  k=${kv%%=*}
-  if ! grep -qx "$kv" "$UPC"; then sed -i "s/^$k=.*/$kv/" "$UPC"; up_changed=1; fi
-done
+if [ -d /etc/UPower/UPower.conf.d ]; then
+  UPC=/etc/UPower/UPower.conf.d/50-laptop-bootstrap.conf
+  up_text="$(printf '%s\n' "# laptop-bootstrap (laptop/install.sh step 7e): hibernate at 5% (owner's choice) instead of" \
+    "# Ubuntu's hybrid-sleep at 2%; critical (warning) must stay above the action level." "[UPower]" $UPKEYS)"
+  if [ "$(cat "$UPC" 2>/dev/null)" != "$up_text" ]; then printf '%s\n' "$up_text" > "$UPC"; up_changed=1; fi
+else
+  UPC=/etc/UPower/UPower.conf
+  for kv in $UPKEYS; do
+    k=${kv%%=*}
+    if ! grep -qx "$kv" "$UPC"; then sed -i "s/^$k=.*/$kv/" "$UPC"; up_changed=1; fi
+  done
+fi
 if [ $up_changed = 1 ]; then systemctl restart upower; fi
 grep -qx "PercentageAction=5" "$UPC" && grep -qx "CriticalPowerAction=Hibernate" "$UPC" \
-  && ok "low battery: hibernate at 5%" || warn "UPower low-battery action not set to Hibernate at 5%"
+  && ok "low battery: hibernate at 5% ($UPC)" || warn "UPower low-battery action not set to Hibernate at 5%"
 
 echo "== 8. Docker-stack jobs on PATH (messenger, ren, run, ...) via ~/.zprofile, replaces the bind mount"
 if [ -x "$H/claude/docker/python-jobs/jobs/messenger" ]; then

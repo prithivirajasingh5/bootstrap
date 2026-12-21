@@ -62,7 +62,7 @@ sudo ~/claude/bootstrap/laptop/install.sh      # WoL, SSH, home-vpn profile (man
 The laptop sleeps only on demand: suspend and hibernate work from the menu, power key or `systemctl`, but
 never automatically: GNOME and the GDM greeter have idle auto-suspend off (`src/dconf-no-suspend`, a dconf
 system default loaded by `src/dconf-profile-user` / `src/dconf-profile-gdm`). Closing the lid does nothing (`src/logind-lid.conf`). The only automatic sleep: at 5% battery it
-hibernates (step 7e sets `PercentageAction=5`, `CriticalPowerAction=Hibernate` in `/etc/UPower/UPower.conf`). Hibernate
+hibernates (step 7e sets `PercentageAction=5`, `CriticalPowerAction=Hibernate` in the drop-in `/etc/UPower/UPower.conf.d/50-laptop-bootstrap.conf`; on UPower 1.90, which has no drop-ins, in `/etc/UPower/UPower.conf`). Hibernate
 needs `src/polkit-hibernate.rules`: Ubuntu's own polkit rules forbid it for everyone. Until 2026-12-16 it never slept (it was the Pi's always-on WoL box); the homeserver took over
 that job, so step 7 also removes the old never-sleep config if it is still installed (logind
 drop-ins, masked sleep targets). Hibernate uses the swap partition
