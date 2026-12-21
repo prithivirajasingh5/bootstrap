@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# gitsync — keep every repo in ~/claude identical to GitHub, on every device (laptop + Pi)
+# gitsync — keep every repo in ~/claude identical to GitHub, on every device (laptop + home server)
 #
 #   gitsync              one quiet pass (what the timer runs every 2 minutes)
 #   gitsync --verbose    same pass with a line per repo (what /gitsync in Claude runs)

@@ -9,7 +9,7 @@
 # Three kinds of machine; the first question asks which (default guessed, answer saved for re-runs):
 #   1) home server / mini PC    see below
 #   2) laptop (raj-laptop)      handed over to laptop/bootstrap.sh (the laptop's own setup, see laptop/)
-#   3) Raspberry Pi (opi)          Raspberry Pi OS Lite 64-bit, run over SSH
+#   3) Raspberry Pi (opi)          Raspberry Pi OS Lite 64-bit, run over SSH (the old server, retired 2026-12-16; still works)
 #   x86 mini PC (homeserver)    Ubuntu Desktop 26.04 LTS, run in a terminal on the TV. Extra:
 #                               openssh-server, no sleep/suspend, text mode at boot (`desktop on`
 #                               starts GNOME), optional remote desktop (RDP) for the laptop
@@ -299,7 +299,7 @@ if [ "$CHECK_SECRETS" -eq 1 ]; then
   else
     warn "bundle has no GPG key yet (made before 2026-11-20): re-run make-secrets.sh to add it"
   fi
-  step "secrets.age is good: your passphrase restores a fresh Pi"
+  step "secrets.age is good: your passphrase restores a fresh server"
   exit 0
 fi
 
@@ -361,7 +361,7 @@ else
         KEYFILE="$(mktemp)"; chmod 600 "$KEYFILE"; cp "$BUNDLE_DIR/gitcrypt.key" "$KEYFILE"
         ok "git-crypt key taken from the bundle (temp file, shredded after step 7)"; need_key=0
       fi
-      # Your GPG key: this Pi then unlocks every repo like the laptop.
+      # Your GPG key: this machine then unlocks every repo like the laptop.
       if [ "$need_gpg" -eq 1 ] && [ -s "$BUNDLE_DIR/gpg-secret.asc" ]; then
         gpg --batch --quiet --import "$BUNDLE_DIR/gpg-secret.asc" 2>/dev/null
         echo "$GPG_KEY:6:" | gpg --quiet --import-ownertrust 2>/dev/null
@@ -421,7 +421,7 @@ else
   done < <(sed -nE 's#^([0-9a-f]{7})[0-9a-f]*\trefs/tags/(stable-v[0-9]+)\^\{\}$#\1 \2#p' <<< "$refs" | sort -k2,2rV)
   if [ -d "$CUR_STACK_DIR/.git" ]; then
     cur="$(git -C "$CUR_STACK_DIR" describe --tags --exact-match HEAD 2>/dev/null || git -C "$CUR_STACK_DIR" branch --show-current)"
-    info "this Pi runs: ${cur:-detached} ($(git -C "$CUR_STACK_DIR" rev-parse --short HEAD))"
+    info "this machine runs: ${cur:-detached} ($(git -C "$CUR_STACK_DIR" rev-parse --short HEAD))"
   fi
   STACK_REF="${STACK_REF:-}"
   if [ -n "$STACK_REF" ]; then
@@ -525,7 +525,7 @@ if [ "$RESTORE_Q" -eq 1 ]; then
   ques "Question $((++QN))/$Q_TOTAL  Restore data from pCloud?"
   info "The stack's runtime data (Home Assistant, qBittorrent, certificates, bot state, CrowdSec) from"
   info "the newest daily backup (restic, encrypted; host/stack-backup.sh on the machine running it)."
-  info "Moving from the Pi: run its backup first (host/stack-backup.sh) so this gets the latest."
+  info "Moving from an old server: run its backup first (host/stack-backup.sh) so this gets the latest."
   a="$(yn_env RESTORE_DATA)"; [ -n "$a" ] || a="$(ask_yn "    Restore data from pCloud?" y)"
   if [ "$a" = no ]; then ok "no restore"; else DO_RESTORE=1; ok "will restore after unlocking the stack"; fi
 fi
@@ -533,7 +533,7 @@ fi
 if [ "$START_Q" -eq 1 ]; then
   ques "Question $((++QN))/$Q_TOTAL  Start the Docker stack on this machine now?"
   info "This machine has never run the stack. Start it only if no other machine runs it now"
-  info "(for a move from the Pi: stop the Pi's stack first). Two copies would fight: two Telegram bots"
+  info "(for a move from an old server: stop its stack first). Two copies would fight: two Telegram bots"
   info "on one token, two DDNS jobs, printmail printing every mail twice."
   info "No = everything is installed and ready; re-run this command later to start it."
   a="$(yn_env START_STACK)"; [ -n "$a" ] || a="$(ask_yn "    Start the stack now?" n)"
@@ -977,7 +977,7 @@ switch_stack() {
 if [ -d "$STACK_DIR/.git" ]; then
   # Files the running apps rewrite themselves (qBittorrent: listening port, cookies; certbot: renewal
   # retry date). Changes to only these don't block the update: they are stashed, the version is
-  # switched, then the Pi's values are put back. Any other local change stops here, so hand edits are safe.
+  # switched, then this machine's values are put back. Any other local change stops here, so hand edits are safe.
   APP_MANAGED_RE='^(qbittorrent/config/qBittorrent/qBittorrent\.conf|nginx/config/etc/letsencrypt/renewal/[^/]+\.conf)$'
   changed="$(git -C "$STACK_DIR" status --porcelain | cut -c4-)"
   other="$(printf '%s\n' "$changed" | grep -vE "$APP_MANAGED_RE" | grep -v '^$' || true)"
@@ -992,11 +992,11 @@ if [ -d "$STACK_DIR/.git" ]; then
     switched=1; switch_stack || switched=0
     if [ "$stashed" -eq 1 ] && ! git -C "$STACK_DIR" stash pop -q 2>/dev/null; then
       # GitHub changed the same file: keep its version (no conflict markers for the app to choke on);
-      # git keeps the Pi's version in the stash when a pop conflicts.
+      # git keeps this machine's version in the stash when a pop conflicts.
       conflicted="$(git -C "$STACK_DIR" diff --name-only --diff-filter=U)"
       git -C "$STACK_DIR" reset -q
       while IFS= read -r f; do [ -n "$f" ] && git -C "$STACK_DIR" checkout -q -- "$f"; done <<< "$conflicted"
-      warn "GitHub also changed these, so its version was kept (the Pi's is in 'git stash list'):"
+      warn "GitHub also changed these, so its version was kept (this machine's is in 'git stash list'):"
       printf '%s\n' "$conflicted" | sed 's/^/        /'
     fi
     [ "$(git -C "$STACK_DIR" rev-parse HEAD)" = "$before" ] || STACK_CHANGED=1
@@ -1084,7 +1084,7 @@ services:"
   else printf '%s\n' "$want_override" > "$STACK_DIR/docker-compose.override.yml"; ok "wrote docker-compose.override.yml (pCloud download $MEDIA_DOWNLOAD, Jellyfin $JELLYFIN)"; fi
 fi
 
-# Router SSH for typing `ssh router` on the Pi. Plain `ssh 192.168.1.1` uses the same entry. The Telegram bot's netblock feature reads its key and
+# Router SSH for typing `ssh router` on this machine. Plain `ssh 192.168.1.1` uses the same entry. The Telegram bot's netblock feature reads its key and
 # the router's pinned host key straight from .env; these files are the same two values for hand use.
 # The key is ed25519: dropbear 2024.86 on the DD-WRT router (r58850, since 2026-11-29) offers only
 # ssh-ed25519. Releases older than netblock have no NETBLOCK_* and are skipped.
@@ -1151,7 +1151,7 @@ $nb_end"
   fi
 fi
 
-# Laptop SSH for typing `ssh laptop` on the Pi (and later the bot's `laptop poweroff`). Same pattern as the
+# Laptop SSH for typing `ssh laptop` on this machine (and later the bot's `laptop poweroff`). Same pattern as the
 # router: key + pinned host key live in the docker .env; the laptop side (sshd, keys only, this key
 # allowed only from 192.168.1.11) is the laptop-bootstrap repo's install.sh. HostKeyAlias keeps the pinned key
 # valid if the laptop's IP changes. The laptop is often off: a failed test is only a note, not a warning.
@@ -1258,7 +1258,7 @@ else
 
   # The stack's test suite, run by the docker repo's python-jobs/run-tests inside the printmail image
   # (built just above): the host has no pikepdf/CUPS/LibreOffice on purpose, so plain python3 can't run
-  # them here. Proves the checked-out code works on this Pi. A failure is reported, not fatal.
+  # them here. Proves the checked-out code works on this machine. A failure is reported, not fatal.
   if [ "${RUN_TESTS:-yes}" = no ]; then
     info "tests skipped (RUN_TESTS=no)"
   elif [ ! -x "$STACK_DIR/python-jobs/run-tests" ]; then
@@ -1341,8 +1341,8 @@ if [ "$STACK_SERVICES" -eq 1 ] && [ -f "$STACK_DIR/host/stack-backup.timer" ]; t
   ok "stack-backup timer enabled (Tuesdays 03:00 -> pCloud; now: Telegram \"homeserver data backup\"; logs: journalctl -u stack-backup)"
 fi
 
-# SSH: keys only. With passwords on, anything on the LAN or a WireGuard tunnel could guess pi's
-# password, and pi has passwordless sudo. The owner's key (private half backed up in the private
+# SSH: keys only. With passwords on, anything on the LAN or a WireGuard tunnel could guess the user's
+# password, and the user has passwordless sudo. The owner's key (private half backed up in the private
 # ssh-keys repo, with instructions) is authorized first, so this can't lock the owner out.
 # 10- sorts before Raspberry Pi Imager's 50-cloud-init.conf ("PasswordAuthentication yes"): sshd
 # keeps the first value it reads for each setting.
@@ -1355,9 +1355,9 @@ KEY
 install -d -m 700 "$HOME/.ssh"; touch "$HOME/.ssh/authorized_keys"; chmod 600 "$HOME/.ssh/authorized_keys"
 if grep -qxF "$OWNER_SSH_KEY" "$HOME/.ssh/authorized_keys"; then ok "owner's SSH key already authorized"
 else printf '%s\n' "$OWNER_SSH_KEY" >> "$HOME/.ssh/authorized_keys"; ok "authorized the owner's SSH key"; fi
-# The Telegram bot (docker stack, telegram container) logs in here as pi for "cmd"/"run" and
-# "vitals": a real Pi shell from Telegram. Private half: TELEGRAM_HOST_SSH_KEY_B64 in the docker
-# repo's .env. from= limits it to connections from the Pi itself (the bot shares the host network),
+# The Telegram bot (docker stack, telegram container) logs in here as this user for "cmd"/"run" and
+# "vitals": a real shell on this machine from Telegram. Private half: TELEGRAM_HOST_SSH_KEY_B64 in the docker
+# repo's .env. from= limits it to connections from this machine itself (the bot shares the host network),
 # so the key is useless anywhere else. keysync leaves lines with options alone (never sent to GitHub).
 TELEGRAM_HOST_KEY='from="127.0.0.1,::1",no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIlXzzuNTCzj41JT/73xtb7kbY6+cDZfaGNaOax8AcT3 telegram-bot@opi'
 if grep -qxF "$TELEGRAM_HOST_KEY" "$HOME/.ssh/authorized_keys"; then ok "Telegram bot's SSH key already authorized (local only)"

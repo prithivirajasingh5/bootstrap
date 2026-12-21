@@ -9,8 +9,8 @@
 #   6. no ARP flux: each network card answers ARP only for its own address (src/sysctl-arp.conf)
 #   7. sleep on demand only: suspend + hibernate allowed, no idle auto-suspend, lid does nothing, hibernate at 5% battery
 #   8. docker-stack jobs on PATH (messenger, ren, run, ...) via ~/.zprofile, replacing the old
-#      /usr/local/bin bind mount (which broke `messenger`'s .env lookup) — the Pi's mechanism
-#   9. the laptop's python-jobs + flask containers (the Pi's python-jobs slice; laptop-jobs.yml.in)
+#      /usr/local/bin bind mount (which broke `messenger`'s .env lookup) — the home server's mechanism
+#   9. the laptop's python-jobs + flask containers (the home server's python-jobs slice; laptop-jobs.yml.in)
 #  10. logs kept for diagnosis: journal on disk, 2 months / 2 GB (src/journald-keep.conf), like the server
 #  11. no old stack settings in /etc/environment: they override ~/claude/docker/.env and were secrets readable by all (2026-12-20)
 # Installed files keep the old laptop-bootstrap name (/usr/local/lib/laptop-bootstrap, *-laptop-bootstrap.conf).
@@ -82,7 +82,7 @@ if ! nmcli -t -f NAME connection show | grep -qx home-vpn || [ "$(sha256sum < "$
 fi
 # Never on by itself (the dispatcher decides); no default route, no DNS change: only home traffic.
 nmcli connection modify home-vpn connection.autoconnect no ipv4.never-default yes ipv6.never-default yes
-# Automatic switching is off (owner, 2026-12-16): it existed so the Pi could reach the laptop anywhere
+# Automatic switching is off (owner, 2026-12-16): it existed so the server (then the Pi) could reach the laptop anywhere
 # for offloading, which the Beelink homeserver made unnecessary. Remove the dispatcher hook a previous
 # install put there; src/home-vpn stays in $LIB as a by-hand "decide once" helper.
 if [ -e /etc/NetworkManager/dispatcher.d/50-home-vpn ]; then
@@ -178,7 +178,7 @@ else
   warn "no ~/claude/docker jobs yet (gitsync clones it); re-run later"
 fi
 
-echo "== 9. Laptop python-jobs + flask containers (the Pi's python-jobs slice)"
+echo "== 9. Laptop python-jobs + flask containers (the home server's python-jobs slice)"
 if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
   warn "docker / docker compose plugin missing (bootstrap.sh installs docker.io + docker-compose-v2); skipping"
 elif [ ! -f "$H/claude/docker/python-jobs/Dockerfile" ]; then

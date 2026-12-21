@@ -2,7 +2,7 @@
 
 ## What this is
 Laptop-side setup so raj-laptop (Acer Predator PH315-51) can be woken from full shutdown or hibernate
-by Wake-on-LAN, and used remotely from the Pi / phone with nobody logged in: SSH (keys only, the Pi's
+by Wake-on-LAN, and used remotely from the home server / phone with nobody logged in: SSH (keys only, the home server's
 key in `src/authorized_keys`) and Claude Remote Control (`claude-remote.service`, set up by the server's own `../claude-remote.sh`).
 The router's WireGuard (10.98.98.3) is a NetworkManager profile `home-vpn`, connected **only by hand**:
 the automatic "on when away from home" switching (`src/home-vpn` + `src/home-vpn.dispatcher`) was turned
@@ -12,11 +12,11 @@ answers only for its own address); without it the router logs "arp spoofing dete
 Its sign-in is renewed like the server's: `claude-signin.service` (also from `../claude-remote.sh`, with
 `CLAUDE_SIGNIN_REPLY="laptop claude"`; it keeps its own `/new-project` and `/git-check`), code back with the bot
 command `laptop claude <code>`.
-It also runs the Pi's python-jobs slice as containers (`install.sh` step 9, `laptop-jobs.yml.in` → built from the
+It also runs the home server's python-jobs slice as containers (`install.sh` step 9, `laptop-jobs.yml.in` → built from the
 docker repo): the `python-jobs` image + `flask` (:8000, `/ping` `/ip` `/notify`), so the laptop can notify over
 Telegram via `messenger` (host or `docker exec laptop-python-jobs messenger ...`) and serve `/notify/`, without the
-Pi's home-server services (bot, ddns, nginx, ...). The host `messenger` is on PATH via `~/.zprofile` (step 8, not
-`~/.zshrc` like the Pi: the laptop calls it from non-interactive login shells), which replaced an old
+home server's own services (bot, ddns, nginx, ...). The host `messenger` is on PATH via `~/.zprofile` (step 8, not
+`~/.zshrc` like the home server: the laptop calls it from non-interactive login shells), which replaced an old
 `/usr/local/bin` bind mount that broke its `.env` lookup.
 It sleeps only on demand: suspend + hibernate allowed (hibernate via `src/polkit-hibernate.rules`, Ubuntu
 forbids it by default), never on its own: no GNOME/GDM idle auto-suspend (`src/dconf-no-suspend`, the owner
@@ -50,7 +50,7 @@ git-crypt docker repo.
 - Ask before deleting files or irreversible changes
 - Every new feature needs a test
 
-## Pi side
-- `ssh laptop` on the Pi: key from docker `.env` `LAPTOP_SSH_KEY_B64`, host key `LAPTOP_HOSTKEY`, written by
+## Home server side
+- `ssh laptop` on the home server: key from docker `.env` `LAPTOP_SSH_KEY_B64`, host key `LAPTOP_HOSTKEY`, written by
   the root `bootstrap.sh` (same pattern as `ssh router`).
 - Magic packet: UDP broadcast to 192.168.1.255:9 for MAC 08:97:98:72:70:93.

@@ -94,7 +94,7 @@ apt_install git git-crypt gnupg curl ca-certificates age ethtool network-manager
             remmina remmina-plugin-rdp
 ok "base packages present"
 
-# docker group: run `docker` / `docker compose` without sudo (like the Pi). Takes effect at next login.
+# docker group: run `docker` / `docker compose` without sudo (like the home server). Takes effect at next login.
 if id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
   ok "$USER already in the docker group"
 else

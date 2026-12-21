@@ -2,14 +2,14 @@
 # =============================================================================
 # make-secrets.sh — create secrets.age, the passphrase-encrypted bundle bootstrap.sh uses
 #
-# Run in a real terminal (laptop, or the Pi over SSH), from this repo:
+# Run in a real terminal (laptop, or the home server over SSH), from this repo:
 #   ./make-secrets.sh [path-to-unlocked-docker-repo]
 #
 # It bundles three secrets and encrypts them with a passphrase only you see:
-#   github-token     a GitHub token for gh: a new Pi signs in to GitHub with it, no code to approve.
+#   github-token     a GitHub token for gh: a new server signs in to GitHub with it, no code to approve.
 #                    Create a classic token (prefilled link below): scopes repo, workflow, read:org.
 #   gitcrypt.key     the docker repo's git-crypt key (`git-crypt export-key`)
-#   gpg-secret.asc   your GPG secret key: a new Pi unlocks every repo, like the laptop.
+#   gpg-secret.asc   your GPG secret key: a new server unlocks every repo, like the laptop.
 # The token and the GPG key have no protection of their own, so the bundle passphrase is all that
 # guards them (and the file is public): let age generate a long one and keep it in Google Drive.
 #
@@ -104,5 +104,5 @@ fi
 step "Done"
 info "Next: commit and push secrets.age (it is encrypted), e.g.:"
 info "    git add secrets.age && git commit -m 'Update secrets bundle' && git push"
-info "Then test from the Pi any time with:  bootstrap.sh --check-secrets"
+info "Then test from the home server any time with:  bootstrap.sh --check-secrets"
 info "If this replaced an older token, revoke that one: https://github.com/settings/tokens"

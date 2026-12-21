@@ -19,7 +19,7 @@ Only after the name passes validation, ask these one by one:
 
 Wait for all answers before proceeding.
 
-## Step 2 — Check the tools (this Pi has no btrfs snapshots; git and GitHub are the safety net)
+## Step 2 — Check the tools (the home server has no btrfs snapshots; git and GitHub are the safety net)
 `gh` must be signed in, and git-crypt needs the owner's GPG key (the secret key comes from
 bootstrap's secrets bundle, question 1/3; the public key alone from `opi-claude/gpg-public.asc` is
 enough to create a project, but not to unlock it after a fresh clone).

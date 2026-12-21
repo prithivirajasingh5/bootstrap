@@ -82,17 +82,17 @@ number. Yes/no answers take `y`, `yes`, `n` or `no` in any case; Enter picks the
 | **Question 1/3 — bootstrap passphrase** | only if `gh` isn't signed in to GitHub, `~/claude/docker` needs unlocking, or your GPG key is missing | Answer Enter (yes), then type the passphrase when `age` asks. It decrypts [`secrets.age`](#secrets-bundle): `gh` signs in with the bundled **GitHub token** (no code to approve), and it supplies the git-crypt key and your GPG key |
 | *(fallback)* GitHub code | if you answer `n` above, the bundle can't be opened, or it has no token (made before 2026-11-20) | `gh` shows a code: open https://github.com/login/device on your phone, enter it, approve |
 | *(fallback)* git-crypt key | same | one base64 line: `cd ~/claude/docker && git-crypt export-key - \| base64 -w0; echo` (or the copy in Drive) |
-| **Question 2/3 — Docker stack version** | unless `--no-stack` | Lists **latest main** (default: just press Enter) and every [stable release](#stable-releases) of the `docker` repo, newest first, and shows which one the Pi runs now. Type the number or the name |
+| **Question 2/3 — Docker stack version** | unless `--no-stack` | Lists **latest main** (default: just press Enter) and every [stable release](#stable-releases) of the `docker` repo, newest first, and shows which one this machine runs now. Type the number or the name |
 | **Question 3/3 — Claude Code Remote Control** | unless already set up (then it just re-checks, and asks for a sign-in only if the old one expired) | Enter = yes. Installs Claude Code and asks for **two things only you can do**: approve the claude.ai sign-in (open the printed URL, paste the code back) and answer `y` to *Trust ~/claude?* See [Claude Code on the Pi](#claude-code-on-the-pi) |
 | **Desktop (TV) and remote desktop** | desktop machines (Ubuntu Desktop), first run only (answers kept in `~/.config/pi-bootstrap/desktop`) | *Start the desktop at every boot?* Enter = no (text mode). *Allow remote desktop from your laptop?* Enter = yes, then choose its password (8+ characters, typed twice, hidden) |
 | **Movies: pCloud download and Jellyfin** | unless `--no-stack`; first run only (answers kept in `~/.config/pi-bootstrap/media`; to change: `MEDIA_DOWNLOAD=yes\|no JELLYFIN=yes\|no` before the command) | Two questions, Enter = **yes** for both. *Download the movies from pCloud?* (shows the free disk space; the media were ~600 GB in Dec 2026: say no on a small disk). *Run the Jellyfin media server?* (say no if the machine is too slow). Written to the stack's gitignored `docker-compose.override.yml`: download only = `mediasync` mirrors, no Jellyfin; Jellyfin only = Jellyfin serves whatever `~/movies` and `~/movies-archive` hold, and Telegram says which folders; neither = both off. A container switched off later is removed (its data stays) |
 | **Restore data from pCloud?** | only on a machine that has never run the stack (or `RESTORE_DATA=yes`) | Enter = **yes**: after unlocking the stack, puts back its runtime data from the newest daily backup (Home Assistant, qBittorrent, certificates, bot state, CrowdSec; restic, encrypted, see the docker repo's `backup/README.md`). Moving from the Pi: run `~/claude/docker/host/stack-backup.sh` there first |
-| **Start the Docker stack now?** | only on a machine that has never run the stack | Enter = **no**: everything is installed but nothing starts, not even at boot. Answer `y` only when no other machine runs it (moving from the Pi: stop the Pi's stack first). Re-run later and answer `y` to start it |
+| **Start the Docker stack now?** | only on a machine that has never run the stack | Enter = **no**: everything is installed but nothing starts, not even at boot. Answer `y` only when no other machine runs it (moving from an old server: stop its stack first). Re-run later and answer `y` to start it |
 
 Step 6/9 (new) applies the desktop answers; the other steps keep their old order, numbered out of 9.
 
 The git-crypt key unlocks **only the `docker` repo**. Your GPG master key (which unlocks every repo)
-never goes to the Pi, and the Pi's GitHub key can reach only the `docker` repo — sensible limits for
+never goes to the server, and the server's GitHub key can reach only the `docker` repo — sensible limits for
 an internet-facing machine.
 
 **Wi-Fi and Bluetooth are always on** (no questions): Wi-Fi is a backup link if Ethernet fails
@@ -136,11 +136,11 @@ Non-interactive inputs (avoid on shared machines; environment variables can be s
 ## Stable releases
 
 A release is an annotated tag `stable-vN` (numbered in sequence: `stable-v1`, `stable-v2`, …), made in
-**both** repos on commits that were checked on the Pi together. Each tag's message names the other repo's
+**both** repos on commits that were checked on the home server together. Each tag's message names the other repo's
 commit it pairs with (`git show stable-v1`). Tags never move; question 2/3 lists them, and `main` stays the default.
 
 ```bash
-# tag a new release (laptop, in each repo, after the Pi runs this code fine)
+# tag a new release (laptop, in each repo, after the home server runs this code fine)
 git tag -a stable-v2 -m "stable-v2: <what changed>. Pairs with <other repo> stable-v2 (<sha>)." && git push origin stable-v2
 ```
 
@@ -156,14 +156,14 @@ factor 2^18). Inside is a tar with these fixed names:
 |---|---|
 | `github-token` | a classic GitHub token (note *bootstrap*, or *pi-bootstrap* if made before 2026-12-17; scopes `repo`, `workflow`, `read:org`): `gh auth login --with-token`, then `git` uses `gh` for every `https://github.com` repo. Replaces the shared deploy key older bundles had |
 | `gitcrypt.key` | the `docker` repo's git-crypt key, used once for `git-crypt unlock` and then shredded |
-| `gpg-secret.asc` | **your GPG key** (since 2026-11-20), imported with ultimate trust when the Pi doesn't have it: the Pi then unlocks every git-crypt repo, like the laptop. Bundles without it still work |
+| `gpg-secret.asc` | **your GPG key** (since 2026-11-20), imported with ultimate trust when the server doesn't have it: it then unlocks every git-crypt repo, like the laptop. Bundles without it still work |
 
-- **Create / rotate** (a real terminal: laptop, or the Pi over SSH): `./make-secrets.sh`. It shows a
+- **Create / rotate** (a real terminal: laptop, or the home server over SSH): `./make-secrets.sh`. It shows a
   prefilled link to create the GitHub token, checks it works and has the scopes, exports the git-crypt and
   GPG keys, encrypts the bundle (press Enter at age's prompt to get a strong generated passphrase; save it in
   Drive), and makes you decrypt once to prove the saved passphrase. It also offers to delete deploy keys
   left from older bundles. Then commit and push `secrets.age`; revoke the previous token if you replaced it.
-- **Check** any time (on a Pi): `bootstrap.sh --check-secrets`. It proves the passphrase opens the bundle,
+- **Check** any time (on the server): `bootstrap.sh --check-secrets`. It proves the passphrase opens the bundle,
   the GitHub token works and has its scopes, the git-crypt key matches `~/claude/docker`, and the GPG key is yours.
 - **Look inside** without writing files: `age -d secrets.age | tar -tv`.
 - **Security:** the file is public, so its protection is the passphrase alone; a strong generated one is
@@ -179,7 +179,7 @@ phone; that one needs a real terminal (laptop, or an SSH app), because only you 
 
 **A. Only the token leaked** (pasted somewhere, in a screenshot, in a log):
 1. **Kill it now:** https://github.com/settings/tokens → `bootstrap` (or `pi-bootstrap`, the old name) → **Delete**. It stops working at
-   once. A Pi signed in with it loses GitHub access (pull/push fail); the containers keep running.
+   once. A server signed in with it loses GitHub access (pull/push fail); the containers keep running.
 2. **Check for damage:** https://github.com/settings/security-log (anything you didn't do?), and in your
    repos look for unknown commits, new deploy keys, webhooks or collaborators. This lists the last three
    for every repo and prints only what it finds (nothing = clean):
@@ -190,30 +190,30 @@ phone; that one needs a real terminal (laptop, or an SSH app), because only you 
      [ -n "$k$h$c" ] && printf '== %s\n%s\n%s\n%s\n' "$r" "$k" "$h" "$c"; done; echo "scan done"
    ```
    Recent pushes: `gh api users/prithivirajasingh5/events -q '.[] | select(.type=="PushEvent") | .created_at+" "+.repo.name'`.
-3. **New token and bundle**, in a real terminal (laptop, or an SSH app on the phone: `ssh pi@opi` first):
+3. **New token and bundle**, in a real terminal (laptop, or an SSH app on the phone, at home or over WireGuard: `ssh user@192.168.1.11` first):
    ```bash
    cd ~/claude/bootstrap && git pull --ff-only
    ./make-secrets.sh
    git add secrets.age && git commit -m "Secrets bundle: new GitHub token" && git push
    ```
    `make-secrets.sh` shows the prefilled link for the new token; let age generate the new passphrase and
-   save it in Drive (it replaces the old one). Then prove it on the Pi:
+   save it in Drive (it replaces the old one). Then prove it on the server:
    ```bash
-   ssh -t pi@opi 'cd ~/claude/bootstrap && git pull -q && bash bootstrap.sh --check-secrets'
+   ssh -t hs 'cd ~/claude/bootstrap && git pull -q && bash bootstrap.sh --check-secrets'
    ```
-4. **Sign the Pi back in**, from the phone: tell Claude on the Pi *"my GitHub token was deleted, sign gh
+4. **Sign the server back in**, from the phone: tell Claude on the server *"my GitHub token was deleted, sign gh
    back in and send me the code"*. It runs:
    ```bash
-   gh auth status          # still "Logged in"? then this Pi used a different token: nothing to do
+   gh auth status          # still "Logged in"? then this server used a different token: nothing to do
    gh auth login --hostname github.com --git-protocol https --web
    gh auth setup-git
    ```
    and you approve the code at https://github.com/login/device. (Or in a terminal:
    `bash ~/claude/bootstrap/bootstrap.sh`; question 1 signs in with the new bundle.)
 
-**B. The passphrase leaked, or a Pi / its SSD was lost or stolen** (the disk holds the token, your GPG
+**B. The passphrase leaked, or the server / its disk was lost or stolen** (the disk holds the token, your GPG
 key and every unlocked `.env`; treat it all as leaked):
-1. Do A.1 and A.2 right away. A Pi signed in with the phone code (not the bundle) has its own token:
+1. Do A.1 and A.2 right away. A server signed in with the phone code (not the bundle) has its own token:
    also revoke **GitHub CLI** at https://github.com/settings/applications (every `gh` sign-in on every
    machine ends; sign the others back in with A.4).
 2. **Change the secrets themselves** at each provider. Old commits stay decryptable with the old keys,
@@ -233,7 +233,7 @@ key and every unlocked `.env`; treat it all as leaked):
    | `*_QBIT_PASSWORD`, `USER_PASS`, `PRINTMAIL_PASSPHRASE`, `TELEGRAM_PDF_PASSWORDS` | your own choice: set it in the app (qBittorrent: Options → Web UI) and in `.env` |
    | `RESTIC_PASSWORD` | `restic key add`, then `restic key remove <old key id>` (`restic key list`) |
 
-   Then put the new values in each `.env` (Claude on the Pi can edit it without showing them) and apply:
+   Then put the new values in each `.env` (Claude on the server can edit it without showing them) and apply:
    ```bash
    cd ~/claude/docker && docker compose up -d --force-recreate
    git add .env && git commit -m "Rotate secrets" && git push
@@ -254,12 +254,12 @@ key and every unlocked `.env`; treat it all as leaked):
    ```
    Put the new fingerprint into every file the last command lists, back up the new secret key in Drive
    (`gpg --export-secret-keys --armor <NEW_FINGERPRINT>`), then do A.3 and A.4.
-4. **Lost Pi only:** https://claude.ai/settings → Account → **Log out of all devices** (then sign the
-   laptop and the new Pi back in). The Pi has no SSH key of its own, so nothing else trusts it.
+4. **Lost server only:** https://claude.ai/settings → Account → **Log out of all devices** (then sign the
+   laptop and the new server back in). The server has no SSH key of its own, so nothing else trusts it.
 
-**C. Your Telegram account (or a device signed in to it) was lost:** the opi bot gives whoever can
-write in its chat a full shell on the Pi (`cmd ...`, as pi with sudo). Cut that first, from any shell on
-the Pi: `sed -i '/telegram-bot@opi/d' ~/.ssh/authorized_keys` (the bot's key, installed by
+**C. Your Telegram account (or a device signed in to it) was lost:** the bot gives whoever can
+write in its chat a full shell on the server (`cmd ...`, as user with sudo). Cut that first, from any shell on
+the server: `sed -i '/telegram-bot@opi/d' ~/.ssh/authorized_keys` (the bot's key, installed by
 `bootstrap.sh` as `TELEGRAM_HOST_KEY`; re-running bootstrap puts it back). Then end the lost sessions in
 Telegram (Settings → Devices) and get a new bot token from @BotFather (`ALPHAVPSONE_TELEGRAM_BOT_TOKEN`
 in the docker repo's `.env`, then `docker compose up -d --force-recreate telegram`).
@@ -271,22 +271,22 @@ in the docker repo's `.env`, then `docker compose up -d --force-recreate telegra
   other first-start behaviours are in the `docker` repo's [`RESTORE.md`](https://github.com/prithivirajasingh5/docker/blob/main/RESTORE.md#what-to-expect-on-first-start-after-downtime).
 - Personal shell tweaks go in `~/.zshrc.local` (never overwritten).
 
-## Claude Code on the Pi
+## Claude Code on the home server
 
 Question 3/3 runs [`claude-remote.sh`](claude-remote.sh) (also usable on its own, same `curl` style as
-`bootstrap.sh`). Afterwards the Pi appears in the **Claude mobile app → Code tab** (and on
-claude.ai/code), and any session you start there runs *on the Pi*.
+`bootstrap.sh`). Afterwards the machine appears in the **Claude mobile app → Code tab** (and on
+claude.ai/code), and any session you start there runs *on that machine*.
 
 | | |
 |---|---|
 | Install | Anthropic's native installer → `~/.local/bin/claude` (on PATH via `zshrc`); `claude-update.timer` runs `claude update` on Sundays 04:30 and messages you when the version changed (Claude Code's own auto-update is off for this install) |
 | Sign-in | your claude.ai subscription, stored in `~/.claude/.credentials.json` (mode 600, never in this repo) |
-| Services | `claude-signin.service` (renewal, below) and `claude-remote.service`: `claude remote-control` as `pi`, started at boot, restarted 30 s after any exit |
+| Services | `claude-signin.service` (renewal, below) and `claude-remote.service`: `claude remote-control` as the main user, started at boot, restarted 30 s after any exit |
 | GitHub | `gh` signed in as you (bundled token, or a device code approved on the phone): push to every repo, create repos, releases. `git` uses it for every https URL, `~/claude/docker` included. bootstrap is cloned at `~/claude/bootstrap` |
-| Your laptop setup | `/new-project` and `/git-check` ([`opi-claude/commands/`](opi-claude/commands)), the session-start sync check ([`opi-claude/hooks/sync-check.sh`](opi-claude/hooks/sync-check.sh)), [`gitsync.sh`](gitsync.sh) (a systemd user timer that every 2 minutes pulls/pushes every `~/claude` repo so the laptop and the Pi always match GitHub; problems go to Telegram once; `/gitsync` double-checks; on the laptop install it with `~/claude/bootstrap/gitsync.sh --install`), and your GPG **public** key ([`opi-claude/gpg-public.asc`](opi-claude/gpg-public.asc)). The **secret** key comes from the secrets bundle (question 1/3), so the Pi unlocks all your repos like the laptop |
+| Your laptop setup | `/new-project` and `/git-check` ([`opi-claude/commands/`](opi-claude/commands)), the session-start sync check ([`opi-claude/hooks/sync-check.sh`](opi-claude/hooks/sync-check.sh)), [`gitsync.sh`](gitsync.sh) (a systemd user timer that every 2 minutes pulls/pushes every `~/claude` repo so the laptop and the home server always match GitHub; problems go to Telegram once; `/gitsync` double-checks; on the laptop install it with `~/claude/bootstrap/gitsync.sh --install`), and your GPG **public** key ([`opi-claude/gpg-public.asc`](opi-claude/gpg-public.asc)). The **secret** key comes from the secrets bundle (question 1/3), so the Pi unlocks all your repos like the laptop |
 | Sessions start in | `~/claude` (`CLAUDE_WORKDIR`); Claude can still `cd` anywhere and use `sudo` |
 | Cheat sheet | [`home-README`](home-README) → `~/README`: one line per task with the exact command (ssh into the router, WireGuard QR codes, shares, stack status, health report, ...). The last line bootstrap prints points to it. Re-running replaces it |
-| House rules | `~/claude/CLAUDE.md`, read by every session, is a link to the shared rules in the private `claude-home` repo (one file for the laptop and every Pi, with a *Pi only* section: **phone first**, docker first, every host install goes into bootstrap, git, secrets, what to ask before doing). `gitsync --install` clones and links it; gitsync auto-commits edits so they reach every device. An older device-only file is kept as `CLAUDE.md.bak.<time>` |
+| House rules | `~/claude/CLAUDE.md`, read by every session, is a link to the shared rules in the private `claude-home` repo (one file for the laptop and the home server, with a *Home server only* section: **phone first**, docker first, every host install goes into bootstrap, git, secrets, what to ask before doing). `gitsync --install` clones and links it; gitsync auto-commits edits so they reach every device. An older device-only file is kept as `CLAUDE.md.bak.<time>` |
 | Permission mode | `auto` (`CLAUDE_PERMISSION_MODE`): a safety check approves routine actions and asks you on the phone for risky ones. Others: `default`, `acceptEdits`, `bypassPermissions` |
 
 **Why two questions can't be automated.** Remote Control needs a real claude.ai sign-in; the
@@ -311,7 +311,7 @@ The helper listens only on `127.0.0.1:8765`; the bot (host networking, chat allo
 client. The bot side lives in the `docker` repo (`telegram_bot_server.py`). Without Telegram, re-run
 `claude-remote.sh` to sign in at the terminal.
 
-**Trust and access.** Sessions run as `pi`, who has passwordless sudo: effectively root on the Pi. Your
+**Trust and access.** Sessions run as the main user, who has passwordless sudo: effectively root on the machine. Your
 claude.ai account is therefore a key to this machine — keep two-factor sign-in on.
 
 ```bash

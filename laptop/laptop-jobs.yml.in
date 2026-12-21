@@ -1,10 +1,10 @@
-# The laptop's slice of the Pi's python-jobs stack: the python-jobs image + flask, and nothing else
-# (no bot, ddns, nginx, ... — those are the Pi's singletons and would clash with it). Build context,
+# The laptop's slice of the home server's python-jobs stack: the python-jobs image + flask, and nothing else
+# (no bot, ddns, nginx, ... — those are the home server's singletons and would clash with it). Build context,
 # Dockerfile and secrets all come from the docker repo, so there is one source of truth. install.sh
 # renders this from laptop-jobs.yml.in (@HOME@ -> the user's home) to /usr/local/lib/laptop-bootstrap.
 name: laptop-jobs
 
-# Container logs: 5 x 50 MB each (Docker's default json-file has no cap at all), like the Pi's stack.
+# Container logs: 5 x 50 MB each (Docker's default json-file has no cap at all), like the home server's stack.
 x-logging: &logging
   driver: json-file
   options:
@@ -13,7 +13,7 @@ x-logging: &logging
 
 services:
   # Always-on container with the stack's Python + secrets (env_file). Gives container-based messenger
-  # for jobs that prefer it: `docker exec laptop-python-jobs messenger "..."`. Mirrors the Pi's base.
+  # for jobs that prefer it: `docker exec laptop-python-jobs messenger "..."`. Mirrors the home server's base.
   python-jobs:
     image: python-jobs
     build:
@@ -37,8 +37,8 @@ services:
       retries: 3
       start_period: 15s
 
-  # The same HTTP endpoint the Pi runs (myflask.py, :8000): /ping/, /ip/, and /notify/ (POST text ->
-  # Telegram, refused for non-localhost callers). On host network like the Pi; no nginx in front here.
+  # The same HTTP endpoint the home server runs (myflask.py, :8000): /ping/, /ip/, and /notify/ (POST text ->
+  # Telegram, refused for non-localhost callers). On host network like the home server; no nginx in front here.
   flask:
     image: python-jobs
     depends_on:

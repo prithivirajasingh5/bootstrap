@@ -2,7 +2,7 @@
 # =============================================================================
 # health-report — weekly health check of this machine; Claude diagnoses it; result on Telegram.
 #
-# health-report.timer runs it on Sundays at 10:00 (as pi). On demand:
+# health-report.timer runs it on Sundays at 10:00 (as the main user). On demand:
 #   sudo systemctl start health-report        # full run, message arrives in a few minutes
 #   AI=0 SEND=0 health-report                 # just print the collected facts
 #

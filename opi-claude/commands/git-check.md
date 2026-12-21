@@ -1,6 +1,6 @@
 Scan all immediate subdirectories of ~/claude/ that are git repositories and report their sync state against the GitHub remote.
 
-Also include `~/claude-backup` if it exists (on the laptop it holds the `/git-backup` repo; the Pi has none).
+Also include `~/claude-backup` if it exists (on the laptop it holds the `/git-backup` repo; the home server has none).
 
 Skip any folder that contains a `.local-only` marker file — it is intentionally kept off GitHub. Do not list it in the table.
 

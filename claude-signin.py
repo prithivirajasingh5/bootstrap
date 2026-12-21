@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""claude-signin: keep this Pi's Claude Code sign-in alive through Telegram.
+"""claude-signin: keep this machine's Claude Code sign-in alive through Telegram.
 
 Remote Control needs a claude.ai sign-in, which expires after about four weeks (using it doesn't
 extend it), and signing in needs a person to approve it in a browser. This helper makes that a
@@ -17,7 +17,7 @@ HTTP API, on 127.0.0.1 only (the bot is the client):
   POST /login    send a fresh sign-in link now
   POST /code     body = the code from the browser; finishes a waiting sign-in
 
-Runs as the user who owns the sign-in (pi), as claude-signin.service, installed by claude-remote.sh.
+Runs as the user who owns the sign-in (user), as claude-signin.service, installed by claude-remote.sh.
 Standard library only.
 """
 import fcntl
@@ -39,7 +39,7 @@ MESSENGER = os.path.expanduser(os.environ.get("CLAUDE_SIGNIN_MESSENGER", "~/clau
 # messenger reads the token from the stack's .env (<repo>/python-jobs/jobs/messenger -> <repo>/.env).
 MESSENGER_ENV = os.path.normpath(os.path.join(os.path.dirname(MESSENGER), "..", "..", ".env"))
 PORT = int(os.environ.get("CLAUDE_SIGNIN_PORT", "8765"))
-# The bot command that reaches this helper: "claude" on the Pi, "laptop claude" on raj-laptop (laptop-bootstrap).
+# The bot command that reaches this helper: "claude" on the home server, "laptop claude" on raj-laptop (laptop-bootstrap).
 REPLY = os.environ.get("CLAUDE_SIGNIN_REPLY", "claude")
 SERVICE = "claude-remote.service"
 WARN_DAYS = 5              # start asking when the sign-in ends within this many days

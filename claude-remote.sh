@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
 # =============================================================================
-# claude-remote.sh — Claude Code on this machine (home server, Pi or laptop), reachable from the Claude app
+# claude-remote.sh — Claude Code on this machine (home server or laptop), reachable from the Claude app
 # (Remote Control). bootstrap.sh runs it on the server, laptop/bootstrap.sh on raj-laptop.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/prithivirajasingh5/bootstrap/main/claude-remote.sh)
 #
-# Run as your normal user (pi) in an interactive SSH session. bootstrap.sh runs it too (question 3/3).
+# Run as your normal user (user) in an interactive SSH session. bootstrap.sh runs it too (question 3/3).
 # Safe to re-run: every step checks first and skips what is already done.
 #
 #   1. installs Claude Code (Anthropic's native installer -> ~/.local/bin/claude)
 #   2. signs in to your claude.ai account (once: open the printed URL, approve, paste the code back).
 #      Remote Control needs a real claude.ai login; a `claude setup-token` token can't open it.
 #   3. GitHub: installs gh, signs it in (device code you approve on the phone), lets git use it, and
-#      clones bootstrap into ~/claude so setup changes can be made and pushed from the Pi
+#      clones bootstrap into ~/claude so setup changes can be made and pushed from this machine
 #   4. workspace (~/claude): /new-project and /git-check, CLAUDE.md (the shared rules from the private
 #      claude-home repo, linked by gitsync --install),
 #      the session-start sync check, gitsync (2-minute auto pull/push + /gitsync), your GPG public key for git-crypt, and the one-time
 #      "Trust this folder?" answer
 #   5. claude-remote.service: `claude remote-control` as this user, started at boot, restarted if it
-#      stops, its repeated status lines filtered by log-dedupe. The Pi shows up in the Claude app.
+#      stops, its repeated status lines filtered by log-dedupe. The machine shows up in the Claude app.
 #   6. claude-signin.service (claude-signin.py): when the sign-in is about to end it sends you a
 #      sign-in link on Telegram (messenger); reply to the bot with `claude <code>` to renew.
 #   7. claude-update.timer: updates Claude Code on Sundays (claude-weekly-update.sh)
 #
-# Claude runs as this user, who has passwordless sudo: it can do anything on the Pi you approve.
+# Claude runs as this user, who has passwordless sudo: it can do anything on this machine you approve.
 #
 # Optional settings (environment variables):
 #   CLAUDE_WORKDIR          folder new sessions start in (default ~/claude)
@@ -202,7 +202,7 @@ fi
 step "5/7  systemd service ($UNIT)"
 put log-dedupe.py /usr/local/bin/log-dedupe 0755 sudo && ok "installed log-dedupe"
 unit_text="[Unit]
-Description=Claude Code Remote Control (reach this Pi from the Claude app)
+Description=Claude Code Remote Control (reach this machine from the Claude app)
 Wants=network-online.target
 After=network-online.target
 
@@ -218,7 +218,7 @@ Restart=always
 RestartSec=30
 # Commands the sessions run live in this unit too. 2026-12-17 one (\`yes '' | script ...\`) grew to 14 GB
 # in 40 s: the machine ran out of memory, and the kernel's kill made systemd restart the whole unit,
-# cutting every session. Now a runaway command hits this cap (a share of RAM, so the Pi gets less) and
+# cutting every session. Now a runaway command hits this cap (a share of RAM, so a small machine gets less) and
 # only it is killed: OOMPolicy=continue keeps the service and the other sessions running.
 MemoryMax=70%
 MemorySwapMax=2G

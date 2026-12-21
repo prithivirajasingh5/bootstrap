@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# wifi-from-env — the Pi's Wi-Fi networks come from the docker stack's .env (installed by bootstrap.sh
+# wifi-from-env — the server's Wi-Fi networks come from the docker stack's .env (installed by bootstrap.sh
 # as /usr/local/bin/wifi-from-env). Edit .env, then run: wifi-from-env
 #
 #   WIFI1_SSID=pi            WIFI1_PASSWORD=...   WIFI1_AUTOCONNECT=on   WIFI1_PRIORITY=10

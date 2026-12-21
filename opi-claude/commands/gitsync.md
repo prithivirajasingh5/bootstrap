@@ -1,4 +1,4 @@
-Double-check that this device's repos match GitHub, and sync them now. Installed on every device (laptop and Pi) by `gitsync --install` from bootstrap; the same `gitsync` also runs automatically every 2 minutes (systemd user timer), so normally there is nothing left to do.
+Double-check that this device's repos match GitHub, and sync them now. Installed on every device (laptop and home server) by `gitsync --install` from bootstrap; the same `gitsync` also runs automatically every 2 minutes (systemd user timer), so normally there is nothing left to do.
 
 1. Run `gitsync --verbose` (if it is not on PATH: `~/.local/bin/gitsync --verbose`; if not installed at all, say so and offer `~/claude/bootstrap/gitsync.sh --install`). It fetches every repo in `~/claude` (and `~/claude-backup`), pulls what GitHub has new, pushes local commits, clones (and git-crypt unlocks) any GitHub repo missing on this device except `claude-backup` and the names in `~/claude/.gitsync-ignore`, and leaves alone anything unsafe.
 2. Also check the timer is alive: `systemctl --user is-active gitsync.timer` and the last few lines of `journalctl --user -u gitsync -n 20 --no-pager`.

@@ -4,7 +4,7 @@
 # two folders up from its own realpath, so it must be reached by that real path (not via a bind mount
 # onto /usr/local/bin, where the realpath becomes /usr/.env and the lookup fails).
 #
-# We add it to ~/.zprofile, NOT ~/.zshrc like the Pi: the laptop's messenger is called from
+# We add it to ~/.zprofile, NOT ~/.zshrc like the home server: the laptop's messenger is called from
 # non-interactive LOGIN shells (Claude's `zsh -l -c` tool, overnight jobs), which read .zprofile but
 # not .zshrc. We PREPEND so it wins even while the old /usr/local/bin mount lingers until a reboot.
 # (systemd/cron still get their own PATH; those call messenger by full path + MESSENGER_ENV_FILE.)
