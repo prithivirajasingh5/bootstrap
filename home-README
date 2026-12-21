@@ -6,7 +6,7 @@ SSH
   into the router (from this server)      ssh router
   into the laptop (from this server)      ssh laptop
   laptop vitals (battery, temps, ...)     send "laptop" to the bot
-  let a new device ssh in (any phone)     paste its .pub line to the Telegram bot (or add it to authorized_keys_opi on github.com/prithivirajasingh5/authorized-keys, live in 2 min)
+  let a new device ssh in (any phone)     paste its .pub line to the Telegram bot (or add it to authorized_keys_homeserver on github.com/prithivirajasingh5/authorized-keys, live in 2 min)
   lock a device out (remove its SSH key)  on github.com authorized-keys: write "delete " in front of its line (deleting the line does nothing)
   into this server (from another device)  ssh -i ~/.ssh/opi_ed25519 user@192.168.1.11   (from the laptop: ssh hs. at home, ssh hs away)
                                           (keys only, no passwords; the key + how-to: GitHub repo ssh-keys)
