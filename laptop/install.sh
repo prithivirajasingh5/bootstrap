@@ -12,6 +12,7 @@
 #      /usr/local/bin bind mount (which broke `messenger`'s .env lookup) — the Pi's mechanism
 #   9. the laptop's python-jobs + flask containers (the Pi's python-jobs slice; laptop-jobs.yml.in)
 #  10. logs kept for diagnosis: journal on disk, 2 months / 2 GB (src/journald-keep.conf), like the server
+#  11. no messenger settings in /etc/environment: they override ~/claude/docker/.env (old token + group chat, 2026-12-20)
 # Installed files keep the old laptop-bootstrap name (/usr/local/lib/laptop-bootstrap, *-laptop-bootstrap.conf).
 # Run: sudo ~/claude/bootstrap/laptop/install.sh
 set -eu
@@ -199,5 +200,17 @@ fi
 [ -d /var/log/journal ] && journalctl --disk-usage >/dev/null 2>&1 \
   && ok "journal on disk, 2 months / 2 GB ($(journalctl --disk-usage | grep -oE '[0-9.]+[KMG]' | head -1) now)" \
   || warn "journal not persistent"
+
+echo "== 11. messenger reads ~/claude/docker/.env, nothing older"
+# A hand-written /etc/environment (May 2026) carried an old bot token and the old group chat; environment
+# variables win over .env, so host messenger got 401 Unauthorized (2026-12-20). Drop just those lines
+# (a root-only backup first); the rest of that file is left alone.
+if grep -q '^MESSENGER_DEFAULT_\(TOKEN\|CHAT_ID\)=' /etc/environment 2>/dev/null; then
+  install -m 600 /etc/environment "/etc/environment.bak-$(date +%F)"
+  sed -i '/^MESSENGER_DEFAULT_TOKEN=/d;/^MESSENGER_DEFAULT_CHAT_ID=/d' /etc/environment
+  ok "removed old messenger settings from /etc/environment (log in again for it to apply)"
+else
+  ok "no messenger settings in /etc/environment"
+fi
 
 echo "Done. User for the home server's ssh config: $U"
