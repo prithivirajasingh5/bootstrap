@@ -164,6 +164,29 @@ if [ $up_changed = 1 ]; then systemctl restart upower; fi
 grep -qx "PercentageAction=5" "$UPC" && grep -qx "CriticalPowerAction=Hibernate" "$UPC" \
   && ok "low battery: hibernate at 5% ($UPC)" || warn "UPower low-battery action not set to Hibernate at 5%"
 
+# (f) GRUB: boot menu for 3 s (Windows sits next to Ubuntu; os-prober puts it in the menu) and resume= the
+#     swap partition, which hibernation needs to come back. As a drop-in (/etc/default/grub.d/ is read after
+#     /etc/default/grub; kdump-tools.cfg sorts after it and still appends its option), so the package's
+#     /etc/default/grub can stay as shipped: the 26.04 upgrade asked about the hand-edited one (2026-12-20).
+#     resume = the largest swap partition, found now (a reinstall gets a new UUID). Check-first.
+swap_dev=$(swapon --show=NAME,TYPE,SIZE --bytes --noheadings 2>/dev/null | awk '$2=="partition"' | sort -k3 -n | tail -1 | awk '{print $1}')
+swap_uuid=""; [ -n "$swap_dev" ] && swap_uuid=$(blkid -s UUID -o value "$swap_dev")
+GRC=/etc/default/grub.d/50-laptop-bootstrap.cfg
+grc_text="# laptop-bootstrap (laptop/install.sh step 7f): boot menu for 3 s (Windows next to Ubuntu, found by
+# os-prober) and the swap partition for hibernation (resume=).
+GRUB_TIMEOUT_STYLE=menu
+GRUB_TIMEOUT=3
+GRUB_RECORDFAIL_TIMEOUT=3
+GRUB_DISABLE_OS_PROBER=false
+GRUB_CMDLINE_LINUX_DEFAULT=\"quiet splash${swap_uuid:+ resume=UUID=$swap_uuid}\""
+if [ "$(cat "$GRC" 2>/dev/null)" != "$grc_text" ]; then
+  mkdir -p /etc/default/grub.d && printf '%s\n' "$grc_text" > "$GRC"
+  update-grub >/dev/null 2>&1 && ok "GRUB settings written ($GRC), menu rebuilt" || warn "update-grub failed: see 'sudo update-grub'"
+fi
+if [ -z "$swap_uuid" ]; then warn "no swap partition found: hibernate can't resume (no resume= set)"
+elif grep -q "resume=UUID=$swap_uuid" /boot/grub/grub.cfg 2>/dev/null; then ok "GRUB: menu 3 s, os-prober on, resume=$swap_dev"
+else warn "GRUB menu lacks resume=UUID=$swap_uuid: run 'sudo update-grub'"; fi
+
 echo "== 8. Docker-stack jobs on PATH (messenger, ren, run, ...) via ~/.zprofile, replaces the bind mount"
 if [ -x "$H/claude/docker/python-jobs/jobs/messenger" ]; then
   PROFILE="$H/.zprofile" JOBS="$H/claude/docker/python-jobs/jobs" src/jobs-on-path | sed 's/^/  /'
