@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# bootstrap/laptop/bootstrap.sh — one command to rebuild raj-laptop from a fresh Ubuntu 24.04.
+# bootstrap/laptop/bootstrap.sh — one command to rebuild raj-laptop from a fresh Ubuntu 26.04 (was 24.04 until 2026-12-21).
 #
 # The laptop half of the bootstrap repo (the root bootstrap.sh does the server and hands raj-laptop
 # over to this script). It brings up the *prerequisite* layer this repo's install.sh assumes
@@ -12,7 +12,7 @@
 #       ~/claude/bootstrap/laptop/bootstrap.sh
 #
 # Human prerequisites (the equivalent of the server needing its OS installed):
-#   1. Ubuntu 24.04 installed with the btrfs @-subvolumes (@claude/@home/@data…). The OS installer's
+#   1. Ubuntu 26.04 installed with the btrfs @-subvolumes (@claude/@home/@data…). The OS installer's
 #      job, not this script. Media (~/movies, ~/Downloads) is out of scope — not restored.
 #   2. Ethernet connected; your user account exists; hostname raj-laptop.
 #
@@ -93,6 +93,25 @@ apt_install git git-crypt gnupg curl ca-certificates age ethtool network-manager
             build-essential zsh gh docker.io docker-compose-v2 dconf-cli dbus tigervnc-viewer \
             remmina remmina-plugin-rdp
 ok "base packages present"
+
+# Proton VPN desktop app (a GUI VPN for the laptop; homeserver's gluetun is a separate thing). Proton's own
+# apt repo, added the way Proton documents: their small "release" .deb drops the repo file + signing key.
+# Pinned by sha256 so a tampered download is refused. The repo's suite is "stable" (not tied to the Ubuntu
+# release), so a release upgrade only disables it; re-enable with Enabled: yes in protonvpn-stable.sources.
+PROTON_REL=protonvpn-stable-release_1.0.10_all.deb
+PROTON_SHA=c8a9fffb4ebdd63db08ce7f11c9b0ac394064ae6a210feb9ab63a0f7d8d060a7
+if dpkg -s proton-vpn-gnome-desktop >/dev/null 2>&1; then
+  ok "Proton VPN app present"
+else
+  if ! dpkg -s protonvpn-stable-release >/dev/null 2>&1; then
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/$PROTON_REL" "https://repo.protonvpn.com/debian/dists/stable/main/binary-all/$PROTON_REL"
+    echo "$PROTON_SHA  $tmp/$PROTON_REL" | sha256sum -c --quiet || die "Proton repo package checksum mismatch"
+    sudo dpkg -i "$tmp/$PROTON_REL" >/dev/null; rm -rf "$tmp"
+    sudo apt-get update -qq
+  fi
+  apt_install proton-vpn-gnome-desktop && ok "Proton VPN app installed (sign in from the app)"
+fi
 
 # docker group: run `docker` / `docker compose` without sudo (like the home server). Takes effect at next login.
 if id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then

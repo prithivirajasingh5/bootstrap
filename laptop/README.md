@@ -4,7 +4,7 @@
 way the rest of the repo rebuilds the home server: one idempotent script. (It was the private repo
 `laptop-bootstrap` until 2026-12-17; installed files still carry that name, e.g. `/usr/local/lib/laptop-bootstrap`.)
 
-## One command (fresh Ubuntu 24.04 → fully configured laptop)
+## One command (fresh Ubuntu 26.04 → fully configured laptop)
 
 Run **as your normal user — not with sudo** (it uses sudo itself where needed):
 
@@ -19,7 +19,7 @@ battery or the name `raj-laptop`). It offers to rename the machine to `raj-lapto
 needed and runs `laptop/bootstrap.sh`, which does the prerequisite layer, then calls `install.sh`:
 
 1. Passwordless sudo
-2. Base packages (git, git-crypt, gnupg, age, ethtool, NetworkManager, openssh-server, docker, …)
+2. Base packages (git, git-crypt, gnupg, age, ethtool, NetworkManager, openssh-server, docker, …) + the Proton VPN app (Proton's apt repo, checksum-pinned)
 3. **Credentials** — the repo's `secrets.age` (one passphrase → your GPG key + GitHub token), the same
    bundle the server uses. GitHub falls back to a phone device code.
 4. Claude Code + Remote Control: the server's own [`../claude-remote.sh`](../claude-remote.sh) (Claude Code,
@@ -39,7 +39,7 @@ and re-run.
 
 Same spirit as the server needing its OS installed:
 
-1. **Ubuntu 24.04 installed** with the existing btrfs `@`-subvolumes (`@claude`, `@home`, `@data`, …).
+1. **Ubuntu 26.04 installed** with the existing btrfs `@`-subvolumes (`@claude`, `@home`, `@data`, …).
    Repartitioning is the OS installer's job.
 2. Ethernet connected; your user account exists; hostname `raj-laptop`.
 
@@ -48,7 +48,7 @@ Same spirit as the server needing its OS installed:
 - **Media** (`~/movies`, `~/movies-archive`, `~/Downloads`) — not important, not restored.
 - btrfs partitioning/subvolumes — the OS installer's job.
 - Validating the *full* fresh-machine path can't be done on the live laptop; the risky middle (packages
-  → secrets → clone → toolchains) is best checked in a throwaway Ubuntu 24.04 VM/container. On the live
+  → secrets → clone → toolchains) is best checked in a throwaway Ubuntu 26.04 VM/container. On the live
   machine, re-running is the idempotency check, plus `shellcheck` + `tests/*.sh`.
 
 ## Just the services / just a tweak
