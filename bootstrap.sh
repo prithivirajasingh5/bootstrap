@@ -1426,6 +1426,40 @@ fi
 sudo systemctl enable --now health-report.timer >/dev/null 2>&1
 ok "health-report timer enabled (Sundays 10:00; on demand: sudo systemctl start health-report)"
 
+# Daily review (claude-daily.py, 2026-12-22): Claude does the tasks in claude-home's
+# daily/claude_daily_schedule.md and advises on Telegram. The timer ticks every hour; the script works only
+# from the hour in CLAUDE_DAILY_SCHEDULE (.env, default 2) and once a day, so changing .env needs no re-run here.
+cd_tmp="$(mktemp)"; fetch claude-daily.py "$cd_tmp"
+if ! cmp -s "$cd_tmp" /usr/local/bin/claude-daily; then sudo install -m 0755 "$cd_tmp" /usr/local/bin/claude-daily; fi
+rm -f "$cd_tmp"
+cd_service="[Unit]
+Description=Daily review: Claude reads the logs and advises on Telegram (works once a day, see CLAUDE_DAILY_SCHEDULE)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=$USER
+Environment=HOME=$HOME STACK_DIR=$STACK_DIR
+ExecStart=/usr/local/bin/claude-daily
+TimeoutStartSec=45min"
+cd_timer="[Unit]
+Description=Hourly tick for the daily review
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target"
+if [ "$(cat /etc/systemd/system/claude-daily.service 2>/dev/null)" != "$cd_service" ] || [ "$(cat /etc/systemd/system/claude-daily.timer 2>/dev/null)" != "$cd_timer" ]; then
+  printf '%s\n' "$cd_service" | sudo tee /etc/systemd/system/claude-daily.service >/dev/null
+  printf '%s\n' "$cd_timer" | sudo tee /etc/systemd/system/claude-daily.timer >/dev/null
+  sudo systemctl daemon-reload
+fi
+sudo systemctl enable --now claude-daily.timer >/dev/null 2>&1
+ok "claude-daily timer enabled (daily at $(env_get CLAUDE_DAILY_SCHEDULE | grep . || echo 2):00; on demand: claude-daily run)"
+
 # =========================================================================================
 # ~/README: a short "how do I ..." list with the exact commands (home-README in this repo).
 # Add a line there whenever something new is set up that the owner uses.
