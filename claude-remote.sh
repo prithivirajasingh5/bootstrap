@@ -140,7 +140,9 @@ bash "$gs_tmp/gitsync.sh" --install; rm -rf "$gs_tmp"
 # Settings: the session-start sync check, every session's default permission mode
 # (permissions.defaultMode; without it new sessions start in Manual, not in $PERMISSION_MODE), and the
 # auto-compact window: compact at 1M tokens (owner's choice, 2026-12-16; like `/autocompact 1M` for every
-# model, capped at the model's context window). Only added when absent, so a later change is kept.
+# model, capped at the model's context window), and the default model: the `opus` alias, i.e. the newest
+# Opus this Claude Code version knows, included in the plan (owner's choice, 2026-12-21; Fable can cost
+# usage credits). Both only added when absent, so a later change is kept.
 python3 - "$HOME/.claude/settings.json" "$PERMISSION_MODE" <<'PY'
 import json, os, sys
 path, mode = sys.argv[1], sys.argv[2]
@@ -160,6 +162,9 @@ if perms.get("defaultMode") != mode:
 if "autoCompactWindow" not in d:
     d["autoCompactWindow"] = 1000000; changed = True
     print("    \u2713 auto-compact window for every session: 1M tokens")
+if "model" not in d:
+    d["model"] = "opus"; changed = True
+    print("    \u2713 default model for new sessions: opus (the newest Opus)")
 if changed:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(d, open(path, "w"), indent=2)
