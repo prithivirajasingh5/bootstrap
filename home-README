@@ -83,7 +83,7 @@ Claude Code
 Health and setup
   health facts now                        AI=0 SEND=0 health-report
   full health report to Telegram          sudo systemctl start health-report
-  daily review: change the hour (0-23)    set CLAUDE_DAILY_SCHEDULE=2 in ~/claude/claude-daily/.env   (works by itself, nothing to restart)
+  daily review: change the hour (0-23)    set CLAUDE_DAILY_SCHEDULE=2 in ~/claude/docker/.env   (works by itself, nothing to restart)
   daily review: change what it does       edit ~/claude/claude-daily/claude_daily_schedule.md
   daily review: run it now                claude-daily run   (a few minutes, answer on Telegram)
   daily review: all recommendations       claude-daily list   (every message: ~/claude/claude-daily/claude_daily_recommendations.md)

@@ -1428,10 +1428,10 @@ ok "health-report timer enabled (Sundays 10:00; on demand: sudo systemctl start 
 
 # Daily review (private repo claude-daily, 2026-12-22): Claude reads the logs and advises on Telegram once a day.
 # Everything lives in that repo, its install.sh included. gitsync (claude-remote.sh) normally cloned and
-# unlocked it already; if not, do that here. Still locked = it runs at its default hour, 2 AM.
+# unlocked it already; if not, do that here.
 cd_repo="$HOME/claude/claude-daily"
 if [ ! -e "$cd_repo" ] && gh repo clone "$REPO_OWNER/claude-daily" "$cd_repo" -- -q </dev/null 2>/dev/null; then
-  (cd "$cd_repo" && git-crypt unlock) >/dev/null 2>&1 || warn "claude-daily: cloned, but git-crypt unlock failed: it will run at 2 AM whatever its .env says"
+  (cd "$cd_repo" && git-crypt unlock) >/dev/null 2>&1 || warn "claude-daily: cloned, but git-crypt unlock failed (its .env is only a placeholder)"
 fi
 if [ -f "$cd_repo/install.sh" ]; then
   if cd_out="$(STACK_DIR="$STACK_DIR" bash "$cd_repo/install.sh" 2>&1)"; then ok "$cd_out"
