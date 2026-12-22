@@ -323,23 +323,8 @@ journalctl -u claude-signin -f              # renewal helper log
 
 ## Daily review
 
-[`claude-daily.py`](claude-daily.py) (installed as `/usr/local/bin/claude-daily`, `claude-daily.timer`): once a
-day Claude does the tasks in `~/claude/claude-home/daily/claude_daily_schedule.md` (errors and warnings of the
-server, the containers and the router; improvements; what to do today) and sends the answers to Telegram.
-
-- **When:** `CLAUDE_DAILY_SCHEDULE` in docker's `.env`, an hour 0-23, default 2. The timer ticks every hour and
-  the script compares, so a new value works at once, and a run missed while the server was off happens later
-  that day. Failures are reported on Telegram and retried hourly, 3 tries a day.
-- **Memory:** every message is appended to `claude_daily_recommendations.md` (same folder), under a table that
-  counts each recommendation. After 3 times without action it is parked; `claude-daily done R3` marks it done.
-- **Safety:** logs contain text strangers can influence, so Claude gets read-only commands and no write access;
-  the script updates the table from its NEW / REPEAT / DONE lines.
-
-```bash
-claude-daily run      # now (a few minutes, answer on Telegram)
-claude-daily facts    # just print the collected facts
-claude-daily list     # all recommendations
-```
+Lives in its own private repo, `claude-daily` (`~/claude/claude-daily`): once a day Claude reviews the logs and
+advises on Telegram. `bootstrap.sh` clones it if needed and runs its `install.sh`.
 
 ## Health report
 
