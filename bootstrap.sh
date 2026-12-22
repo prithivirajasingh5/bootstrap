@@ -627,6 +627,20 @@ else
   ok "system log now kept on disk (/var/log/journal, max 500 MB / 2 months)"
 fi
 
+# TCP congestion control: BBR (owner, 2026-12-21). pCloud uploads go over one long connection to
+# Luxembourg (~155 ms); tests gave 4.6 MB/s with BBR vs 2.7-3.1 MB/s with cubic (claude-home
+# topics/media-sync.md). The `tcp-cc` command (tcp-cc.sh) shows and switches it (tcp-cc bbr | tcp-cc cubic);
+# its choice is kept in /etc/sysctl.d/90-tcp-cc.conf, which this step only creates when missing, so a
+# re-run never undoes a switch made with tcp-cc.
+tc_tmp="$(mktemp)"; fetch tcp-cc.sh "$tc_tmp"
+if ! cmp -s "$tc_tmp" /usr/local/bin/tcp-cc; then sudo install -m 0755 "$tc_tmp" /usr/local/bin/tcp-cc; ok "installed the 'tcp-cc' command"; fi
+rm -f "$tc_tmp"
+if [ -f /etc/sysctl.d/90-tcp-cc.conf ]; then
+  ok "TCP congestion control: $(sysctl -n net.ipv4.tcp_congestion_control) (kept; switch with tcp-cc bbr|cubic)"
+else
+  /usr/local/bin/tcp-cc bbr >/dev/null && ok "TCP congestion control set to BBR (switch back: tcp-cc cubic)"
+fi
+
 # Zigbee coordinator dongle -> /dev/zigbee, whichever one is plugged in (added 2026-12-17). Home
 # Assistant's ZHA uses /hostdev/zigbee (host /dev mounted in, docker repo), so a replacement dongle
 # (other serial number = other /dev/serial/by-id name) needs no config change. Matches the USB

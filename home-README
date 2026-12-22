@@ -83,6 +83,8 @@ Claude Code
 Health and setup
   health facts now                        AI=0 SEND=0 health-report
   full health report to Telegram          sudo systemctl start health-report
+  TCP congestion control: which one        tcp-cc
+  switch to BBR / back to cubic           tcp-cc bbr   /   tcp-cc cubic   (now and after reboots; BBR since 2026-12-21: faster pCloud uploads)
   SSD health now (SMART)                  sudo smartctl -d sat -H -A /dev/sda   (mini PC: sudo smartctl -H -A /dev/nvme0)
   SSD watcher log (smartd)                journalctl -u smartmontools --no-pager | tail
   re-run the server setup (safe)          bash ~/claude/bootstrap/bootstrap.sh
