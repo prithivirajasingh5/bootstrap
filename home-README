@@ -92,6 +92,8 @@ Health and setup
   remind me of something                   send "tell remind me on friday at 3 pm to ..." to the bot   (also: every day / week / month)
   add a task for me                        send "tell add a task: ..." to the bot   (it asks every day until done)
   action item: done / later / never        reply to it: done   |   park it for 3 days   |   drop it
+  let Claude do an action item             reply "go ahead" to it   ("do it tonight" and "stop" work too)
+  give Claude work from the phone          send "tell update crowdsec" to the bot
   tell Claude something about me           send "tell <text>" to the bot   (what it knows: ~/claude/claude-daily/owner_profile.md)
   action item R3 is done, by command                       claude-daily done R3   (from the phone: send "cmd claude-daily done R3" to the bot)
   TCP congestion control: which one        tcp-cc
