@@ -86,11 +86,14 @@ Health and setup
   daily review: change the hour (0-23)    set CLAUDE_DAILY_SCHEDULE=2 in ~/claude/docker/.env   (works by itself, nothing to restart)
   daily review: change what it does       edit ~/claude/claude-daily/claude_daily_schedule.md
   daily review: run it now                claude-daily run   (a few minutes, answer on Telegram)
-  daily review: all recommendations       claude-daily list   (every message: ~/claude/claude-daily/claude_daily_recommendations.md)
+  my action items and reminders            claude-daily list   (every message: ~/claude/claude-daily/claude_daily_recommendations.md)
   answer a question from Claude            reply to its ❓ message, or tap a button
   questions and my answers                 ~/claude/docker/python-jobs/jobs/ask --list
+  remind me of something                   send "tell remind me on friday at 3 pm to ..." to the bot   (also: every day / week / month)
+  add a task for me                        send "tell add a task: ..." to the bot   (it asks every day until done)
+  action item: done / later / never        reply to it: done   |   park it for 3 days   |   drop it
   tell Claude something about me           send "tell <text>" to the bot   (what it knows: ~/claude/claude-daily/owner_profile.md)
-  daily review: I did R3                  claude-daily done R3   (from the phone: send "cmd claude-daily done R3" to the bot)
+  action item R3 is done, by command                       claude-daily done R3   (from the phone: send "cmd claude-daily done R3" to the bot)
   TCP congestion control: which one        tcp-cc
   switch to BBR / back to cubic           tcp-cc bbr   /   tcp-cc cubic   (now and after reboots; BBR since 2026-12-21: faster pCloud uploads)
   SSD health now (SMART)                  sudo smartctl -d sat -H -A /dev/sda   (mini PC: sudo smartctl -H -A /dev/nvme0)
