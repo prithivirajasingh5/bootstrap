@@ -92,7 +92,9 @@ Health and setup
   questions and my answers                 ~/claude/docker/python-jobs/jobs/ask --list
   remind me of something                   send "claude remind me on friday at 3 pm to ..." to the bot   (also: every day / week / month)
   read what I sent with "claude ..."       cat ~/claude/claude-daily/claude_messages.md   (from the phone: send "cmd tail -40 claude/claude-daily/claude_messages.md")
-  my to-do list: add / see                 send "task buy milk" / "task" to the bot   (here: claude-daily todo, claude-daily todo done 1; file: ~/claude/claude-daily/todo.md)
+  my to-do list: add something             send "task buy milk" to the bot   (Claude picks the category)
+  my to-do list: see it                    send "task" (categories) or "task all" (everything, numbered) to the bot   (here: claude-daily todo)
+  my to-do list: tick off line 12          send "task done 12" to the bot   (several: task done 12 14; done ones: ~/claude/claude-daily/todo_completed.md)
   add an action item (asked daily)         send "claude add a task: ..." to the bot   (it asks every day until done)
   action item: done / later / never        reply to it: done   |   park it for 3 days   |   drop it
   let Claude do an action item             reply "go ahead" to it   ("do it tonight" and "stop" work too)
