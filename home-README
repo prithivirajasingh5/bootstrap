@@ -53,6 +53,7 @@ Docker stack
   read one secret (never cat the file)    grep JELLYFIN ~/env        (~/env = ~/claude/docker/.env; phone: cmd grep JELLYFIN ~/env)
 
 Router and network
+  second LAN port of the server on / off   send "hs port on" / "hs port off" to the bot ("hs port" = is it on?)   (here: spare-port on|off; off by default)
   router web page                         http://192.168.1.1
   put our router scripts back             bash ~/claude/docker/router/install.sh --enable
   network watch summary                   cat ~/claude/docker/shared/netwatch/summary.txt

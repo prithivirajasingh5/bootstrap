@@ -641,6 +641,36 @@ else
   /usr/local/bin/tcp-cc bbr >/dev/null && ok "TCP congestion control set to BBR (switch back: tcp-cc cubic)"
 fi
 
+# The unused second LAN port of the Beelink, switched off at boot: its PCIe link fills the log with harmless errors
+# (spare-port.sh says why). `spare-port on|off` switches it and keeps the choice in /etc/spare-port, which
+# this step never touches. Only on that hardware (the PCIe slot 00:1c.3 with its id).
+sp_slot=/sys/bus/pci/devices/0000:00:1c.3
+if [ "$(cat $sp_slot/vendor $sp_slot/device 2>/dev/null | xargs)" = "0x8086 0x4d3f" ]; then
+  sp_tmp="$(mktemp)"; fetch spare-port.sh "$sp_tmp"
+  sp_unit='[Unit]
+Description=Second LAN port as last chosen (spare-port on|off; default off)
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/spare-port boot
+
+[Install]
+WantedBy=multi-user.target'
+  if cmp -s "$sp_tmp" /usr/local/bin/spare-port && [ "$(cat /etc/systemd/system/spare-port.service 2>/dev/null)" = "$sp_unit" ] \
+     && systemctl is-enabled --quiet spare-port.service; then
+    ok "$(spare-port status 2>&1) (kept; switch with spare-port on|off)"
+  else
+    sudo install -m 0755 "$sp_tmp" /usr/local/bin/spare-port
+    printf '%s\n' "$sp_unit" | sudo tee /etc/systemd/system/spare-port.service >/dev/null
+    sudo systemctl daemon-reload; sudo systemctl enable --quiet spare-port.service
+    if sudo systemctl restart spare-port.service; then ok "installed 'spare-port': $(spare-port status 2>&1)"
+    else warn "spare-port could not switch the port off (journalctl -u spare-port)"; fi
+  fi
+  rm -f "$sp_tmp"
+fi
+
 # Zigbee coordinator dongle -> /dev/zigbee, whichever one is plugged in (added 2026-12-17). Home
 # Assistant's ZHA uses /hostdev/zigbee (host /dev mounted in, docker repo), so a replacement dongle
 # (other serial number = other /dev/serial/by-id name) needs no config change. Matches the USB
