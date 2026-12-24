@@ -91,6 +91,7 @@ Health and setup
   answer a question from Claude            reply to its ❓ message, or tap a button
   questions and my answers                 ~/claude/docker/python-jobs/jobs/ask --list
   remind me of something                   send "claude remind me on friday at 3 pm to ..." to the bot   (also: every day / week / month)
+  read what I sent with "claude ..."       cat ~/claude/claude-daily/claude_messages.md   (from the phone: send "cmd tail -40 claude/claude-daily/claude_messages.md")
   add a task for me                        send "claude add a task: ..." to the bot   (it asks every day until done)
   action item: done / later / never        reply to it: done   |   park it for 3 days   |   drop it
   let Claude do an action item             reply "go ahead" to it   ("do it tonight" and "stop" work too)
