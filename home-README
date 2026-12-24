@@ -12,6 +12,11 @@ SSH
                                           (keys only, no passwords; the key + how-to: GitHub repo ssh-keys)
   get my SSH keys on a new device         gh repo clone prithivirajasingh5/ssh-keys && cd ssh-keys && git-crypt unlock
 
+Brother printer
+  scan to my email                        on the printer: Scan > to FTP/SFTP > "Raj color300dpi" > Start
+  its settings page                       http://192.168.1.106   (password: grep BROTHER_ADMIN ~/claude/docker/.env)
+  did a scan arrive / why not             docker logs --tail 20 scanmail
+
 Remote desktop in a browser (any computer, no VPN)
   open it                                 https://rd.prithivirajasingh.com (sign in: passkey, or "Other ways" -> email code)
   homeserver desktop                      just connect: it starts by itself (~3 s) and turns off after 1 hour unused
