@@ -217,7 +217,8 @@ def submit_code(code):
         return f"No sign-in is waiting (links last 30 min). Send: {REPLY}"
     exited_ok = login.submit(code)
     logged_in, exp = auth_status()
-    renewed = logged_in and exp and (login.old_exp is None or exp > login.old_exp)
+    # Without a reported end date (seen on the laptop, 2026-12-24) claude's own exit code has to do.
+    renewed = logged_in and (exp is None or login.old_exp is None or exp > login.old_exp)
     if not (exited_ok and renewed):
         log(f"sign-in failed: {login.tail()}")
         return f"❌ Sign-in failed:\n{login.tail() or '(no output)'}\n\nSend \"{REPLY}\" for a new link."
