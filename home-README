@@ -78,7 +78,7 @@ Telegram bot
 Claude Code
   use it                                  Claude app -> Code -> homeserver
   is it running                           systemctl status claude-remote
-  renew sign-in                           send "claude login" to the Telegram bot, then "claude <code>"
+  renew sign-in                           send "claude-login" to the Telegram bot, then "claude-login code <code>"
   update it now                           /usr/local/bin/claude-weekly-update
 
 Health and setup
@@ -90,14 +90,14 @@ Health and setup
   my action items and reminders            claude-daily list   (every message: ~/claude/claude-daily/claude_daily_recommendations.md)
   answer a question from Claude            reply to its ❓ message, or tap a button
   questions and my answers                 ~/claude/docker/python-jobs/jobs/ask --list
-  remind me of something                   send "tell remind me on friday at 3 pm to ..." to the bot   (also: every day / week / month)
-  add a task for me                        send "tell add a task: ..." to the bot   (it asks every day until done)
+  remind me of something                   send "claude remind me on friday at 3 pm to ..." to the bot   (also: every day / week / month)
+  add a task for me                        send "claude add a task: ..." to the bot   (it asks every day until done)
   action item: done / later / never        reply to it: done   |   park it for 3 days   |   drop it
   let Claude do an action item             reply "go ahead" to it   ("do it tonight" and "stop" work too)
-  give Claude work from the phone          send "tell update crowdsec" to the bot
+  give Claude work from the phone          send "claude update crowdsec" to the bot
   have Claude act on any message, for sure reply "spawn <what to do>" to it   (always starts work; without a reply works too)
   continue in the Claude app               reply "session" to a message: you get the link to its session   (or send "session R3")
-  tell Claude something about me           send "tell <text>" to the bot   (what it knows: ~/claude/claude-daily/owner_profile.md)
+  tell Claude something about me           send "claude <text>" to the bot   (what it knows: ~/claude/claude-daily/owner_profile.md)
   action item R3 is done, by command                       claude-daily done R3   (from the phone: send "cmd claude-daily done R3" to the bot)
   TCP congestion control: which one        tcp-cc
   switch to BBR / back to cubic           tcp-cc bbr   /   tcp-cc cubic   (now and after reboots; BBR since 2026-12-21: faster pCloud uploads)

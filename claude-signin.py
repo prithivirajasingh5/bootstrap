@@ -8,7 +8,7 @@ two-tap job from the phone:
   * Every 30 min it reads `claude auth status --json`. When the sign-in ends within WARN_DAYS days
     (or is gone), it starts `claude auth login` and sends the sign-in link via `messenger` (Telegram).
     At most once every REMIND_HOURS hours.
-  * You open the link, approve, and send the code it shows to the Telegram bot as:  claude <code>
+  * You open the link, approve, and send the code it shows to the Telegram bot as:  claude-login code <code>
   * The bot (telegram_bot_server.py, host networking) posts it here; this finishes the sign-in and
     restarts claude-remote.service so Remote Control uses the new sign-in.
 
@@ -39,11 +39,13 @@ MESSENGER = os.path.expanduser(os.environ.get("CLAUDE_SIGNIN_MESSENGER", "~/clau
 # messenger reads the token from the stack's .env (<repo>/python-jobs/jobs/messenger -> <repo>/.env).
 MESSENGER_ENV = os.path.normpath(os.path.join(os.path.dirname(MESSENGER), "..", "..", ".env"))
 PORT = int(os.environ.get("CLAUDE_SIGNIN_PORT", "8765"))
-# The bot command that reaches this helper: "claude" on the home server, "laptop claude" on raj-laptop (laptop-bootstrap).
-REPLY = os.environ.get("CLAUDE_SIGNIN_REPLY", "claude")
+# The bot command that reaches this helper: "claude-login" on the home server, "laptop claude" on raj-laptop
+# (laptop/bootstrap.sh), whose forms differ: "laptop claude login" and "laptop claude <code>".
+REPLY = os.environ.get("CLAUDE_SIGNIN_REPLY", "claude-login")
+LOGIN_REPLY, CODE_REPLY = (REPLY, f"{REPLY} code") if REPLY == "claude-login" else (f"{REPLY} login", REPLY)
 SERVICE = "claude-remote.service"
 WARN_DAYS = 5              # start asking when the sign-in ends within this many days
-REMIND_HOURS = 20          # automatic links at most this often (a manual "claude login" always works)
+REMIND_HOURS = 20          # automatic links at most this often (a manual "claude-login" always works)
 CHECK_SECONDS = 30 * 60    # how often to read the sign-in state
 LINK_MINUTES = 30          # a waiting sign-in is dropped after this; ask for a new link then
 HOST = os.uname().nodename
@@ -199,8 +201,8 @@ def send_link(reason):
         last_link = time.time()
     text = (f"🔑 Claude on {HOST}: {reason}\n\n"
             f"1. Open this link and approve:\n{url}\n\n"
-            f"2. Send me the code it shows, like this:\n{REPLY} <code>\n\n"
-            f"(valid for {left} min; send \"{REPLY} login\" for a new link)")
+            f"2. Send me the code it shows, like this:\n{CODE_REPLY} <code>\n\n"
+            f"(valid for {left} min; send \"{LOGIN_REPLY}\" for a new link)")
     log(f"sign-in link sent ({reason})")
     return "📨 Sign-in link sent." if notify(text) else "❌ The link could not be sent (messenger failed; see journalctl -u claude-signin)."
 
@@ -213,13 +215,13 @@ def submit_code(code):
     if login is None or login.expired():
         if login:
             login.kill()
-        return f"No sign-in is waiting (links last 30 min). Send: {REPLY} login"
+        return f"No sign-in is waiting (links last 30 min). Send: {LOGIN_REPLY}"
     exited_ok = login.submit(code)
     logged_in, exp = auth_status()
     renewed = logged_in and exp and (login.old_exp is None or exp > login.old_exp)
     if not (exited_ok and renewed):
         log(f"sign-in failed: {login.tail()}")
-        return f"❌ Sign-in failed:\n{login.tail() or '(no output)'}\n\nSend \"{REPLY} login\" for a new link."
+        return f"❌ Sign-in failed:\n{login.tail() or '(no output)'}\n\nSend \"{LOGIN_REPLY}\" for a new link."
     r = subprocess.run(["sudo", "-n", "systemctl", "restart", SERVICE], capture_output=True, text=True)
     restarted = "Remote Control restarted." if r.returncode == 0 else f"⚠️ restarting {SERVICE} failed: {r.stderr.strip()}"
     log(f"signed in again; {restarted}")

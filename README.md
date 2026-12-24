@@ -298,14 +298,14 @@ Claude Code accepts the folder-trust answer only from a person: a scripted `y` i
 the phone: `claude-signin.service` ([`claude-signin.py`](claude-signin.py), installed as
 `/usr/local/bin/claude-signin`) checks `claude auth status --json` every 30 minutes. When 5 days or
 fewer are left, or you're signed out, it sends you a sign-in link via `messenger` (at most once every 20 h).
-Open it, approve, and reply to the Telegram bot with `claude <code>`. The helper finishes the sign-in
+Open it, approve, and reply to the Telegram bot with `claude-login code <code>`. The helper finishes the sign-in
 and restarts `claude-remote`.
 
 | Telegram bot | |
 |---|---|
-| `claude` | when the sign-in ends |
-| `claude login` | send a sign-in link now (valid 30 min) |
-| `claude <code>` | finish the sign-in with the code the link showed |
+| `claude-login` (or `claude-signin`) | send a sign-in link now (valid 30 min) |
+| `claude-login status` | when the sign-in ends |
+| `claude-login code <code>` | finish the sign-in with the code the link showed |
 
 The helper listens only on `127.0.0.1:8765`; the bot (host networking, chat allowlist) is its only
 client. The bot side lives in the `docker` repo (`telegram_bot_server.py`). Without Telegram, re-run

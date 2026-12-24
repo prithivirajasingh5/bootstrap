@@ -20,7 +20,7 @@
 #   5. claude-remote.service: `claude remote-control` as this user, started at boot, restarted if it
 #      stops, its repeated status lines filtered by log-dedupe. The machine shows up in the Claude app.
 #   6. claude-signin.service (claude-signin.py): when the sign-in is about to end it sends you a
-#      sign-in link on Telegram (messenger); reply to the bot with `claude <code>` to renew.
+#      sign-in link on Telegram (messenger); reply to the bot with `claude-login code <code>` to renew.
 #   7. claude-update.timer: updates Claude Code on Sundays (claude-weekly-update.sh)
 #
 # Claude runs as this user, who has passwordless sudo: it can do anything on this machine you approve.
@@ -29,7 +29,7 @@
 #   CLAUDE_WORKDIR          folder new sessions start in (default ~/claude)
 #   CLAUDE_PERMISSION_MODE  default | acceptEdits | auto | bypassPermissions (default: auto)
 #   CLAUDE_RC_NAME          name prefix shown in the app (default: hostname)
-#   CLAUDE_SIGNIN_REPLY     the bot command for sign-in codes, if not "claude" (the laptop: "laptop claude")
+#   CLAUDE_SIGNIN_REPLY     the bot command for sign-in codes, if not "claude-login" (the laptop: "laptop claude")
 #   CLAUDE_INSTALL_COMMANDS no = keep this machine's own /new-project and /git-check (the laptop's take
 #                           a btrfs snapshot first); default yes
 # =============================================================================
@@ -256,7 +256,7 @@ fi
 # =========================================================================================
 step "6/7  Sign-in renewal over Telegram ($SIGNIN_UNIT)"
 new_bin="$(mktemp)"; fetch claude-signin.py "$new_bin"
-# The reply command in its messages: "claude" unless CLAUDE_SIGNIN_REPLY says otherwise (the line is only
+# The reply command in its messages: "claude-login" unless CLAUDE_SIGNIN_REPLY says otherwise (the line is only
 # there when it is set, so the server's unit stays as it was).
 signin_env=""; [ -z "${CLAUDE_SIGNIN_REPLY:-}" ] || signin_env=$'\nEnvironment="CLAUDE_SIGNIN_REPLY='"$CLAUDE_SIGNIN_REPLY"'"'
 signin_unit="[Unit]
@@ -321,5 +321,5 @@ ok "next run: $(systemctl show claude-update.timer -p NextElapseUSecRealtime --v
 step "Done"
 info "Phone: Claude app -> Code tab -> pick \"$RC_NAME\"."
 info "Logs: journalctl -u $UNIT -f     Restart: sudo systemctl restart $UNIT"
-info "Sign-in renewal: a Telegram link arrives ~5 days before it ends; reply to the bot: ${CLAUDE_SIGNIN_REPLY:-claude} <code>"
-info "Telegram bot: claude (status) | claude login (new link now) | claude <code>"
+info "Sign-in renewal: a Telegram link arrives ~5 days before it ends; reply to the bot: ${CLAUDE_SIGNIN_REPLY:-claude-login code} <code>"
+info "Telegram bot: claude-login (new link now) | claude-login code <code> | claude-login status"
