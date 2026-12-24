@@ -10,8 +10,8 @@ off on 2026-12-16, since the homeserver no longer offloads work to the laptop; i
 Ethernet and Wi-Fi are both on the home LAN (.13 / .14), so `src/sysctl-arp.conf` stops ARP flux (each card
 answers only for its own address); without it the router logs "arp spoofing detected".
 Its sign-in is renewed like the server's: `claude-signin.service` (also from `../claude-remote.sh`, with
-`CLAUDE_SIGNIN_REPLY="laptop claude"`; it keeps its own `/new-project` and `/git-check`), code back with the bot
-command `laptop claude <code>`.
+`CLAUDE_SIGNIN_REPLY="laptop claude-login"`; it keeps its own `/new-project` and `/git-check`), code back with the bot
+command `laptop claude-login code <code>`.
 It also runs the home server's python-jobs slice as containers (`install.sh` step 9, `laptop-jobs.yml.in` → built from the
 docker repo): the `python-jobs` image + `flask` (:8000, `/ping` `/ip` `/notify`), so the laptop can notify over
 Telegram via `messenger` (host or `docker exec laptop-python-jobs messenger ...`) and serve `/notify/`, without the

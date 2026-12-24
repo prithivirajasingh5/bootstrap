@@ -52,7 +52,7 @@ echo "  host key for the home server (tell Claude there): $(ssh-keygen -lf /etc/
 
 echo "== 3-4. Claude Remote Control + sign-in renewal (set up by ../claude-remote.sh, not here)"
 # laptop/bootstrap.sh runs the server's claude-remote.sh (claude-remote.service, claude-signin.service with
-# CLAUDE_SIGNIN_REPLY="laptop claude", claude-update.timer). This step only checks them and removes the
+# CLAUDE_SIGNIN_REPLY="laptop claude-login", claude-update.timer). This step only checks them and removes the
 # copies the old laptop-only units used, once nothing points at them any more.
 for f in log-dedupe claude-signin; do
   if [ -e "$LIB/$f" ] && ! grep -qs "$LIB/$f" /etc/systemd/system/claude-remote.service /etc/systemd/system/claude-signin.service; then

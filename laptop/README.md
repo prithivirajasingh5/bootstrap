@@ -23,7 +23,7 @@ needed and runs `laptop/bootstrap.sh`, which does the prerequisite layer, then c
 3. **Credentials** — the repo's `secrets.age` (one passphrase → your GPG key + GitHub token), the same
    bundle the server uses. GitHub falls back to a phone device code.
 4. Claude Code + Remote Control: the server's own [`../claude-remote.sh`](../claude-remote.sh) (Claude Code,
-   sign-in, `claude-remote`, `claude-signin` with the bot reply `laptop claude`, the Sunday update timer).
+   sign-in, `claude-remote`, `claude-signin` with the bot reply `laptop claude-login`, the Sunday update timer).
    The laptop keeps its own `/new-project` (btrfs snapshot first) and `/git-check`.
 5. `gitsync --install` → clones **every** repo (docker, gowild-checking, uki, claude-home, …),
    git-crypt-unlocks them, installs the 2-minute sync timer, links the shared `CLAUDE.md`

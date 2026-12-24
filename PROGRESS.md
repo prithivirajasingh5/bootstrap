@@ -15,7 +15,7 @@
   homeserver: `bootstrap.sh` re-run twice (exit 0, 19 containers healthy, 399 tests pass).
 
 - 2026-12-17 **One Remote Control setup**: laptop/bootstrap.sh runs `claude-remote.sh` (CLAUDE_SIGNIN_REPLY
-  "laptop claude", CLAUDE_INSTALL_COMMANDS=no: the laptop keeps its btrfs-snapshot /new-project); laptop
+  "laptop claude-login", CLAUDE_INSTALL_COMMANDS=no: the laptop keeps its btrfs-snapshot /new-project); laptop
   units now point at /usr/local/bin like the server's, old copies in /usr/local/lib/laptop-bootstrap removed,
   laptop gained claude-update.timer. Server: claude-remote.sh re-run, units unchanged, nothing restarted.
   Laptop: run twice (second run: "unit already up to date"). gowild toolchain dropped (project archived).

@@ -29,7 +29,7 @@
 #   CLAUDE_WORKDIR          folder new sessions start in (default ~/claude)
 #   CLAUDE_PERMISSION_MODE  default | acceptEdits | auto | bypassPermissions (default: auto)
 #   CLAUDE_RC_NAME          name prefix shown in the app (default: hostname)
-#   CLAUDE_SIGNIN_REPLY     the bot command for sign-in codes, if not "claude-login" (the laptop: "laptop claude")
+#   CLAUDE_SIGNIN_REPLY     the bot command for sign-in codes, if not "claude-login" (the laptop: "laptop claude-login")
 #   CLAUDE_INSTALL_COMMANDS no = keep this machine's own /new-project and /git-check (the laptop's take
 #                           a btrfs snapshot first); default yes
 # =============================================================================
@@ -321,5 +321,5 @@ ok "next run: $(systemctl show claude-update.timer -p NextElapseUSecRealtime --v
 step "Done"
 info "Phone: Claude app -> Code tab -> pick \"$RC_NAME\"."
 info "Logs: journalctl -u $UNIT -f     Restart: sudo systemctl restart $UNIT"
-info "Sign-in renewal: a Telegram link arrives ~5 days before it ends; reply to the bot: ${CLAUDE_SIGNIN_REPLY:-claude-login code} <code>"
+info "Sign-in renewal: a Telegram link arrives ~5 days before it ends; reply to the bot: ${CLAUDE_SIGNIN_REPLY:-claude-login} code <code>"
 info "Telegram bot: claude-login (new link now) | claude-login code <code> | claude-login status"
