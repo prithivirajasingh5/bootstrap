@@ -118,8 +118,15 @@ fi
 
 # notify <repo> <message>: tell the user about a problem once; repeated passes stay silent until
 # the message changes or the problem goes away (clear <repo>).
+# A network hiccup (e.g. the laptop's Wi-Fi reconnecting mid-pass) mends itself by the next pass, so it is
+# only logged; the 3rd pass in a row with one (~5 min) is reported like any other problem.
+NET_ERRORS='Could not resolve host|Temporary failure in name resolution|Network is unreachable|No route to host|Connection (timed out|reset)|Failed to connect|Operation timed out'
 notify() {
-  local f="$STATE/problem-$1" msg="gitsync on $HOST: $1: $2"
+  local f="$STATE/problem-$1" msg="gitsync on $HOST: $1: $2" n
+  if [[ "$2" =~ $NET_ERRORS ]]; then
+    n=$(( $(cat "$STATE/net-$1" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$STATE/net-$1"
+    if [ "$n" -lt 3 ]; then log "$1: network hiccup ($n), trying again next pass: ${2:0:120}"; return 0; fi
+  fi
   [ -f "$f" ] && [ "$(cat "$f")" = "$msg" ] && return 0
   printf '%s' "$msg" > "$f"
   log "PROBLEM $1: $2"
@@ -129,7 +136,7 @@ notify() {
   fi
   return 0
 }
-resolved() { rm -f "$STATE/problem-$1"; }
+resolved() { rm -f "$STATE/problem-$1" "$STATE/net-$1"; }
 
 # Every device has every project: clone each repo on GitHub (yours, not forks, not archived) that is
 # missing here, and unlock it with git-crypt when it uses it. Not cloned: claude-backup (the laptop's
