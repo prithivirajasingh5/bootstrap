@@ -97,6 +97,31 @@ EOF
     fi
     ln -sfn "$shared" "$md" && echo "    ✓ linked $md -> $shared (shared rules, synced by gitsync)"
   fi
+  # Claude Code hook: after each reply, a topic file with a new Log line but an untouched Now section sends
+  # Claude back once. The script stays in claude-home, so every pull updates it.
+  local check="$ROOT/claude-home/hooks/topic-check.py"
+  if [ ! -f "$check" ]; then
+    echo "    ! $check missing (claude-home not cloned?): topic check not enabled"
+  else
+    python3 - "$HOME/.claude/settings.json" "$check" <<'PY'
+import json, os, sys
+path, check = sys.argv[1:3]
+try:
+    with open(path) as f: d = json.load(f)
+except FileNotFoundError: d = {}
+except ValueError: sys.exit(f"    ! {path} is not valid JSON: topic check not enabled")
+stops = d.setdefault("hooks", {}).setdefault("Stop", [])
+if any("topic-check.py" in h.get("command", "") for e in stops for h in e.get("hooks", [])):
+    print("    \u2713 topic check already enabled in", path)
+else:
+    stops.append({"hooks": [{"type": "command", "command": f"python3 '{check}'", "timeout": 20}]})
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".new", "w") as f: json.dump(d, f, indent=2)
+    os.chmod(path + ".new", 0o600)
+    os.replace(path + ".new", path)
+    print("    \u2713 topic check enabled in", path)
+PY
+  fi
 }
 
 case "${1:-}" in
